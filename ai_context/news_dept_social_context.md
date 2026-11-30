@@ -1,6 +1,6 @@
 # TaiwanPlus 新聞部社群成效：AI 查詢說明
 
-> 由 `taiwanplus_dbt/scripts/build_ai_context.py` 自動產生（2026-11-12），**不要手改**。
+> 由 `taiwanplus_dbt/scripts/build_ai_context.py` 自動產生（2026-11-30），**不要手改**。
 > 定義的來源是 dbt 專案：`models/docs/_definitions.md`、`models/marts/_marts.yml`、`seeds/`。
 > 資料庫是 BigQuery（專案 `${GCP_PROJECT}`，查詢時代換成實際的專案 ID；位置 asia-east1），SQL 一律用 GoogleSQL。
 
@@ -116,6 +116,8 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 2. **不要用絕對值比較平台優劣**。比較請看各平台自己的逐月趨勢（例如月增率）。
    - 解釋 FB 數字為什麼最大時，原因是**菲律賓受眾**，不是「門檻低」（FB 的 3 秒門檻是四個平台中最嚴格的）。
    - **例外：單則影片排行**（例如「新聞部 Top 5 影片」）沒指定單位或平台時，所有單位、所有平台**合併成一個排行**，依觀看數由高到低只列前 N 支，這是內部實務用法。每支影片都要標示單位與平台，並提醒「各平台觀看門檻不同，跨平台排序只能參考」。不要改成各平台分開列，也不要只列 Newsroom 或 YouTube。
+     - 這條例外**只在完全沒指定單位和平台時**適用。問句只要提到單位（Newsroom／新聞台／Talks／Connected）或平台（YouTube／IG／FB／X），SQL 就要帶上對應的 `dept_scope`／`platform` 條件，不能沿用新聞部全範圍的排行查詢。**「新聞台」是 Newsroom 一個單位，「新聞部」才是三個單位**，兩個詞只差一個字，要分清楚。
+     - 影片排行的 SQL 寫法：查 `news_dept_social.fct_social_post_performance`，依發布月份篩 `month_start`（例如上個月 = `DATE_SUB(DATE_TRUNC(CURRENT_DATE('Asia/Taipei'), MONTH), INTERVAL 1 MONTH)`），有指定範圍才加 `dept_scope`／`platform` 條件；SELECT `dept_scope, platform, COALESCE(NULLIF(platform_title, ''), LEFT(caption, 100)) AS title, publish_date, views, engaged_views, link`（FB 的標題常是空的，改用貼文文字前 100 字），`ORDER BY views DESC LIMIT N`。
 3. **YouTube 以 Views 為主、Engaged views 為輔**。期間跨過 2026-08-27 時，Views 的成長不能全部歸因於成效，要搭配 Engaged views 說明有多少來自定義放寬。
 4. 影片層的最新月份累計天數少、天生偏低，不要解讀成衰退；每日流量的本月則是天數未滿（看 `days_with_data`）。
 5. 主動說明資料限制：
@@ -134,7 +136,7 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 
 ### `${GCP_PROJECT}.news_dept_social.agg_news_dept_daily_traffic_monthly`
 
-一列 = 月 × 新聞部單位 × 平台，新聞部「總體成效」的認證匯總表（每日流量）。 問總體成效、趨勢、某月總共多少觀看時直接讀這張，不要自己從明細加總。 **新聞部（News Department）= Newsroom + Talks + Connected 三個單位。**
+一列 = 月 × 新聞部單位 × 平台，新聞部「總體成效」的認證匯總表（每日流量）。 問總體成效、趨勢、某月總共多少觀看時直接讀這張，不要自己從明細加總。 **新聞部（News Department）= Newsroom + Talks + Connected 三個單位。**  - 問「新聞部」的社群成效時，三個單位都要算；只有明確說 Newsroom（新聞台）時才篩 `dept_scope = 'newsroom'`。 - 各單位經營的平台：   - Newsroom：YouTube（TaiwanPlus News / TaiwanPlus Livestream / TaiwanPlus Explains）、Instagram、Facebook、X   - Talks：YouTube（Taiwan Talks）、Instagram   - Connected：YouTube（CONNECTED on TaiwanPlus）；Instagram 於 2026-07-04 停更，歷史資料保留，每日流量 2026-09-29 起暫停收集 - 單位、平台、原表的完整對照見 seed `dept_accounts`。 **新聞部的觀看數有兩層，口徑不同、數字不同，不能混用：**  | | 每日流量（daily traffic） | 影片層（video level） | |---|---|---| | 意思 | 該期間內**實際發生**的觀看，不管影片何時發布 | 該期間**發布**的影片，到今天為止的**累計**觀看 | | 用途 | **總體成效（KPI）**：某月 / 某期間總共多少觀看、整體趨勢 | **原因分析**：哪些影片 / 主題 / 節目表現好、為什麼 | | 表 | `agg_news_dept_daily_traffic_monthly`、`fct_daily_traffic` | `agg_news_dept_social_monthly`、`fct_social_post_performance` | | 指標 | `traffic_views` | `video_views` |  例（2026-09 實測）：YouTube Newsroom 的每日流量約為影片層的 1.5 倍；IG Talks 則相反，影片層約為每日流量的 2 倍。  每日流量的資料限制： - 起始日：YouTube 2025-06-28、FB 2025-08-01、IG 2025-08-01、IG Stories 2025-09-14、X 2025-12-29。更早的期間沒有每日流量。 - **IG 於 2026-06-01 換算法**：之前是每支 reel 的 Total Plays 累計快照逐支相減（`source_method = reel_snapshot_delta`），和之後的官方 API 相比通常偏高 10～20%；跨 6/1 比較 IG 趨勢時要說明。 - IG 觀看時數與 IG 每日報表（`daily_ig_summary_report_new`）同一份數字：2026-10-25 前是人工校正過的歷史紀錄，2026-10-26 起逐支 reel 快照相減；沒有 API 漏抓 / 回傳 0 造成的負數（例如 2026-07 舊報表的時數曾出現大幅負數）。 - IG 的 views 含影片類 Stories（`story_views` 另列）；YouTube / FB 含付費觀看（`paid_views` 另列）。 - Connected 的 IG 停更後，舊貼文每天仍有少量觀看；因為連續多日每天不到 100 次，**2026-09-29 起暫停收集每日流量**，最後一天是 2026-09-28（`dept_accounts.daily_traffic_to`）。之後**沒有資料，不是 0 次觀看**（上游報表會補 0，dbt 已排除）。影片層停在 2026-09-30 的快照。 - TaiwanPlus Livestream 頻道的每日流量到 2026-08-05 為止。
 
 | 欄位 | 說明 |
 |---|---|
@@ -165,7 +167,7 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 | `dept_scope` | 新聞部內的單位：`newsroom`（新聞台）、`talks`、`connected`。三者合起來就是「新聞部」。 |
 | `platform` | 社群平台：`YouTube`、`Instagram`、`Facebook`、`X`。 |
 | `content_type` | 內容類型：`video`（影片 / reels）或 `story`（IG 影片類 Stories）。 |
-| `channel_name` | YouTube 頻道名稱，只有 YouTube 有值，其他平台為 NULL（每個單位只有一個帳號）。值來自 seed `youtube_channels`： `TaiwanPlus News`、`TaiwanPlus Explains`、`TaiwanPlus Livestream`（以上屬 newsroom）、`Taiwan Talks`（talks）、`CONNECTED on TaiwanPlus`（connected）。 問單一頻道（例如「Explains 近期成效」）時用這欄篩選，不要用 `dept_scope = 'newsroom'` 代替。 |
+| `channel_name` | YouTube 頻道名稱，只有 YouTube 有值，其他平台為 NULL（每個單位只有一個帳號）。值來自 seed `youtube_channels`： `TaiwanPlus News`、`TaiwanPlus Explains`、`TaiwanPlus Livestream`（以上屬 newsroom）、`Taiwan Talks`（talks）、`CONNECTED on TaiwanPlus`（connected）。 問單一頻道（例如「Explains 近期成效」）時用這欄篩選，不要用 `dept_scope = 'newsroom'` 代替。 |
 | `views` | 影片觀看數，各平台定義不同（見 §1）。 |
 | `paid_views` | 付費觀看（YouTube、FB、IG 有欄位；X 為 NULL）。 |
 | `engaged_views` | YouTube 的 Engaged views（輔助參考，其他平台為 NULL）。KPI 仍是 views。 |
@@ -174,7 +176,7 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 
 ### `${GCP_PROJECT}.news_dept_social.agg_news_dept_social_monthly`
 
-一列 = 月 × 新聞部單位 × 平台，新聞部社群成效的認證匯總表。 常見問題（新聞部 / 各單位 / 各平台的逐月成效）直接查這張，不要從明細自己加總。 **新聞部（News Department）= Newsroom + Talks + Connected 三個單位。**
+一列 = 月 × 新聞部單位 × 平台，新聞部社群成效的認證匯總表。 常見問題（新聞部 / 各單位 / 各平台的逐月成效）直接查這張，不要從明細自己加總。 **新聞部（News Department）= Newsroom + Talks + Connected 三個單位。**  - 問「新聞部」的社群成效時，三個單位都要算；只有明確說 Newsroom（新聞台）時才篩 `dept_scope = 'newsroom'`。 - 各單位經營的平台：   - Newsroom：YouTube（TaiwanPlus News / TaiwanPlus Livestream / TaiwanPlus Explains）、Instagram、Facebook、X   - Talks：YouTube（Taiwan Talks）、Instagram   - Connected：YouTube（CONNECTED on TaiwanPlus）；Instagram 於 2026-07-04 停更，歷史資料保留，每日流量 2026-09-29 起暫停收集 - 單位、平台、原表的完整對照見 seed `dept_accounts`。 **影片觀看數，是「社群成效」的預設主指標。**  各平台的原生指標名稱與計算門檻不同，這裡統一叫 `video_views`：  | 平台 | 原生欄位 | 平台上的名稱 | 計算門檻 | |---|---|---|---| | YouTube | total_views | Views | **2026-08-27 起播放約 1 秒即計一次；之前約 30 秒**（舊標準約等於現在的 Engaged views） | | Instagram | Total Plays | Plays | 播放約 0.3～0.5 秒即計（取最新一天的累計快照） | | Facebook | video_views_3s | 3-second video views | 播放滿 3 秒，**目前四個平台中門檻最嚴格** | | X | total_video_views | Video views | 連續播放 2 秒 |  YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之前的舊 Views，作為**輔助參考**。**KPI 仍是 Views**。  解讀規則： 1. **不能跨平台比較優劣**。各平台的計算門檻不同、受眾結構也不同，絕對值不能直接比較。跨平台加總只能看整體量級。    - **FB 的數字最大，不是因為門檻低**（FB 的 3 秒其實比 IG、X、現在的 YouTube 都嚴格），而是因為 FB 的觀眾群以**菲律賓**最多，和菲律賓有關的新聞在 FB 表現最好。    - 實測：2026 年 Newsroom 在 FB 上，標題提到菲律賓的貼文平均觀看是其他貼文的 7.8 倍；這些貼文只占貼文數 1.7%，卻貢獻 FB 總觀看的 12%。 2. **要比較時，看同一平台自己的逐月趨勢**。 3. **YouTube 的 Views 於 2026-08-27 放寬門檻**。KPI 仍以 Views 為準，但期間跨過 8/27 時要說明影響：    - 實測 8/27 之前 Views 約為 Engaged views 的 1.1～1.3 倍，8/27 起變成 2.1～2.7 倍，所以 8/27 之後 Views 的成長有相當部分來自定義放寬。    - 同時列出 Engaged views 作為輔助參考，幫助判斷實際的觀看變化。 4. **數字都是累計值**，愈晚發布的影片累計天數愈少，最新月份天生偏低，不代表成效衰退。 5. 對照表也存在 seed `platform_metric_glossary`。
 
 | 欄位 | 說明 |
 |---|---|
@@ -200,7 +202,7 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 | 欄位 | 說明 |
 |---|---|
 | `post_uid` | 貼文唯一鍵，格式為 `平台:貼文 ID`。 |
-| `channel_name` | YouTube 頻道名稱，只有 YouTube 有值，其他平台為 NULL（每個單位只有一個帳號）。值來自 seed `youtube_channels`： `TaiwanPlus News`、`TaiwanPlus Explains`、`TaiwanPlus Livestream`（以上屬 newsroom）、`Taiwan Talks`（talks）、`CONNECTED on TaiwanPlus`（connected）。 問單一頻道（例如「Explains 近期成效」）時用這欄篩選，不要用 `dept_scope = 'newsroom'` 代替。 |
+| `channel_name` | YouTube 頻道名稱，只有 YouTube 有值，其他平台為 NULL（每個單位只有一個帳號）。值來自 seed `youtube_channels`： `TaiwanPlus News`、`TaiwanPlus Explains`、`TaiwanPlus Livestream`（以上屬 newsroom）、`Taiwan Talks`（talks）、`CONNECTED on TaiwanPlus`（connected）。 問單一頻道（例如「Explains 近期成效」）時用這欄篩選，不要用 `dept_scope = 'newsroom'` 代替。 |
 | `vod_id` | CMS 的 VOD ID。只有 Newsroom 且走過 CMS 發布流程的貼文才有，其餘為 NULL。 |
 | `platform` | 社群平台：`YouTube`、`Instagram`、`Facebook`、`X`。 |
 | `dept_scope` | 新聞部內的單位：`newsroom`（新聞台）、`talks`、`connected`。三者合起來就是「新聞部」。 |
@@ -228,7 +230,7 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 
 ### `${GCP_PROJECT}.news_dept_social.dept_accounts`
 
-新聞部單位 × 平台 × 原表對照。**新聞部（News Department）= Newsroom + Talks + Connected 三個單位。**
+新聞部單位 × 平台 × 原表對照。**新聞部（News Department）= Newsroom + Talks + Connected 三個單位。**  - 問「新聞部」的社群成效時，三個單位都要算；只有明確說 Newsroom（新聞台）時才篩 `dept_scope = 'newsroom'`。 - 各單位經營的平台：   - Newsroom：YouTube（TaiwanPlus News / TaiwanPlus Livestream / TaiwanPlus Explains）、Instagram、Facebook、X   - Talks：YouTube（Taiwan Talks）、Instagram   - Connected：YouTube（CONNECTED on TaiwanPlus）；Instagram 於 2026-07-04 停更，歷史資料保留，每日流量 2026-09-29 起暫停收集 - 單位、平台、原表的完整對照見 seed `dept_accounts`。
 
 | 欄位 | 說明 |
 |---|---|
@@ -242,7 +244,7 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 
 ### `${GCP_PROJECT}.news_dept_social.platform_metric_glossary`
 
-各平台指標對照表：統一指標名稱（canonical_metric）對應到各平台的原生欄位與平台上的名稱。 **影片觀看數，是「社群成效」的預設主指標。**
+各平台指標對照表：統一指標名稱（canonical_metric）對應到各平台的原生欄位與平台上的名稱。 **影片觀看數，是「社群成效」的預設主指標。**  各平台的原生指標名稱與計算門檻不同，這裡統一叫 `video_views`：  | 平台 | 原生欄位 | 平台上的名稱 | 計算門檻 | |---|---|---|---| | YouTube | total_views | Views | **2026-08-27 起播放約 1 秒即計一次；之前約 30 秒**（舊標準約等於現在的 Engaged views） | | Instagram | Total Plays | Plays | 播放約 0.3～0.5 秒即計（取最新一天的累計快照） | | Facebook | video_views_3s | 3-second video views | 播放滿 3 秒，**目前四個平台中門檻最嚴格** | | X | total_video_views | Video views | 連續播放 2 秒 |  YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之前的舊 Views，作為**輔助參考**。**KPI 仍是 Views**。  解讀規則： 1. **不能跨平台比較優劣**。各平台的計算門檻不同、受眾結構也不同，絕對值不能直接比較。跨平台加總只能看整體量級。    - **FB 的數字最大，不是因為門檻低**（FB 的 3 秒其實比 IG、X、現在的 YouTube 都嚴格），而是因為 FB 的觀眾群以**菲律賓**最多，和菲律賓有關的新聞在 FB 表現最好。    - 實測：2026 年 Newsroom 在 FB 上，標題提到菲律賓的貼文平均觀看是其他貼文的 7.8 倍；這些貼文只占貼文數 1.7%，卻貢獻 FB 總觀看的 12%。 2. **要比較時，看同一平台自己的逐月趨勢**。 3. **YouTube 的 Views 於 2026-08-27 放寬門檻**。KPI 仍以 Views 為準，但期間跨過 8/27 時要說明影響：    - 實測 8/27 之前 Views 約為 Engaged views 的 1.1～1.3 倍，8/27 起變成 2.1～2.7 倍，所以 8/27 之後 Views 的成長有相當部分來自定義放寬。    - 同時列出 Engaged views 作為輔助參考，幫助判斷實際的觀看變化。 4. **數字都是累計值**，愈晚發布的影片累計天數愈少，最新月份天生偏低，不代表成效衰退。 5. 對照表也存在 seed `platform_metric_glossary`。
 
 | 欄位 | 說明 |
 |---|---|

@@ -4,7 +4,7 @@
 - system_instruction：ai_context/news_dept_social_context.md 的 §1 業務定義、§2 回答流程
   （由 scripts/build_ai_context.py 從 dbt 產生）＋ 本檔的回答格式要求
 - 資料表：scripts/build_ai_context.py 的 TABLES
-- 範例查詢（verified queries）：ai_context/eval_questions.yml 的 question + reference_sql
+- 範例查詢（verified queries）：ai_context/eval_questions.yml 的 question + reference_sql（as_example: false 的除外）
 - 術語：本檔的 GLOSSARY（中文口語 ↔ 欄位 / 範圍的對應，dbt 裡沒有這一層）
 
 用法（在 taiwanplus_dbt/ 下）：
@@ -42,7 +42,8 @@ HEADER = """\
 GLOSSARY = [
     ("新聞部", "Newsroom + Talks + Connected 三個單位，dept_scope IN ('newsroom','talks','connected')，三個都要算。",
      ["新聞部門", "news department", "news dept"]),
-    ("Newsroom", "新聞台，dept_scope = 'newsroom'。YouTube 含 TaiwanPlus News / TaiwanPlus Livestream / TaiwanPlus Explains 三個頻道。",
+    ("Newsroom", "新聞台，dept_scope = 'newsroom'。YouTube 含 TaiwanPlus News / TaiwanPlus Livestream / TaiwanPlus Explains 三個頻道。"
+     "注意「新聞台」只是 Newsroom 一個單位，不是「新聞部」（三個單位）；問新聞台的影片排行要篩 dept_scope = 'newsroom'，不能用新聞部全範圍的排行。",
      ["新聞台", "TaiwanPlus News"]),
     ("Explains", "單一 YouTube 頻道，channel_name = 'TaiwanPlus Explains'（屬 newsroom，只有 YouTube）。"
      "總體成效查 fct_daily_traffic 篩 channel_name 依 year_month 加總；影片查 fct_social_post_performance 篩 channel_name。"
@@ -84,7 +85,9 @@ def system_instruction():
 def example_queries():
     with open(os.path.join(ROOT, "ai_context", "eval_questions.yml"), encoding="utf-8") as f:
         questions = yaml.safe_load(f)["questions"]
-    return [{"question": q["question"], "sql": q["reference_sql"].strip().replace("${GCP_PROJECT}", PROJECT)} for q in questions]
+    # as_example: false 的題目只當評估題，不給 agent 當範例（範例命中時會原封不動執行，範圍不同的問法會被套錯）
+    return [{"question": q["question"], "sql": q["reference_sql"].strip().replace("${GCP_PROJECT}", PROJECT)}
+            for q in questions if q.get("as_example", True)]
 
 
 def main():
