@@ -138,6 +138,8 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 2. **不要用絕對值比較平台優劣**。比較請看各平台自己的逐月趨勢（例如月增率）。
    - 解釋 FB 數字為什麼最大時，原因是**菲律賓受眾**，不是「門檻低」（FB 的 3 秒門檻是四個平台中最嚴格的）。
    - **例外：單則影片排行**（例如「新聞部 Top 5 影片」）沒指定單位或平台時，所有單位、所有平台**合併成一個排行**，依觀看數由高到低只列前 N 支，這是內部實務用法。每支影片都要標示單位與平台，並提醒「各平台觀看門檻不同，跨平台排序只能參考」。不要改成各平台分開列，也不要只列 Newsroom 或 YouTube。
+     - 這條例外**只在完全沒指定單位和平台時**適用。問句只要提到單位（Newsroom／新聞台／Talks／Connected）或平台（YouTube／IG／FB／X），SQL 就要帶上對應的 `dept_scope`／`platform` 條件，不能沿用新聞部全範圍的排行查詢。**「新聞台」是 Newsroom 一個單位，「新聞部」才是三個單位**，兩個詞只差一個字，要分清楚。
+     - 影片排行的 SQL 寫法：查 `news_dept_social.fct_social_post_performance`，依發布月份篩 `month_start`（例如上個月 = `DATE_SUB(DATE_TRUNC(CURRENT_DATE('Asia/Taipei'), MONTH), INTERVAL 1 MONTH)`），有指定範圍才加 `dept_scope`／`platform` 條件；SELECT `dept_scope, platform, COALESCE(NULLIF(platform_title, ''), LEFT(caption, 100)) AS title, publish_date, views, engaged_views, link`（FB 的標題常是空的，改用貼文文字前 100 字），`ORDER BY views DESC LIMIT N`。
 3. **YouTube 以 Views 為主、Engaged views 為輔**。期間跨過 2026-08-27 時，Views 的成長不能全部歸因於成效，要搭配 Engaged views 說明有多少來自定義放寬。
 4. 影片層的最新月份累計天數少、天生偏低，不要解讀成衰退；每日流量的本月則是天數未滿（看 `days_with_data`）。
 5. 主動說明資料限制：

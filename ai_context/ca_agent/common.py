@@ -8,7 +8,8 @@ from google.auth import impersonated_credentials
 PROJECT = os.environ.get("GCP_PROJECT") or sys.exit("請先設定環境變數 GCP_PROJECT（GCP 專案 ID，見 .env.example）")
 LOCATION = "global"  # CA API 沒有亞洲 endpoint；global 可查 asia-east1 的 dataset
 PARENT = f"projects/{PROJECT}/locations/{LOCATION}"
-AGENT_ID = "news-dept-social"
+# 設 CA_AGENT_ID 可改用測試 agent（例如 news-dept-social-test），先測再部署到正式版
+AGENT_ID = os.environ.get("CA_AGENT_ID", "news-dept-social")
 AGENT_NAME = f"{PARENT}/dataAgents/{AGENT_ID}"
 SA_EMAIL = f"data-chatbox-ro@{PROJECT}.iam.gserviceaccount.com"
 MAX_BILLED_BYTES = 5 * 1024**3
