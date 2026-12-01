@@ -40,6 +40,21 @@ BEGIN
       FROM
         `youtube_taiwanplus_owner.p_content_owner_reach_basic_a1_owner`
       GROUP BY 1, 2
+    ),
+    -- 2b. 付費（廣告）觀看，每支影片一列。付費 = traffic_source_type = 1（ADVERTISING），
+    --     與每日流量 refresh_daily_detailed_summary 同一個定義。
+    --     只有 2026-01-01 起發布的影片，所以只讀 2026 的分區；2026-12-01 實測這樣加總的
+    --     views／觀看時數與 basic_a4 逐支完全一致。
+    video_paid AS (
+      SELECT
+        video_id,
+        SUM(IF(traffic_source_type = 1, views, 0)) AS paid_views,
+        SUM(IF(traffic_source_type = 1, watch_time_minutes, 0)) / 60
+          AS paid_watch_time_hours
+      FROM
+        `youtube_taiwanplus_owner.p_content_owner_traffic_source_a3_owner`
+      WHERE _PARTITIONTIME >= TIMESTAMP('2026-01-01')
+      GROUP BY 1
     )
   -- 3. 主查詢：將預聚合的 CTE 與 metadata 連接
   SELECT
@@ -58,6 +73,9 @@ BEGIN
     SUM(stats.views) AS total_views,
     SUM(stats.engaged_views) AS total_engaged_views,
     SUM(stats.watch_time_minutes) / 60 AS total_watch_time_hours,
+    -- video_paid 每支影片只有一列，join 到「影片 × 日」不會重複，用 MAX 取回那一個值
+    IFNULL(MAX(paid.paid_views), 0) AS paid_views,
+    IFNULL(MAX(paid.paid_watch_time_hours), 0) AS paid_watch_time_hours,
     -- 加權平均觀看百分比（自算，不是 API 的 averageViewPercentage）
     -- 公式：(總觀看分鐘數 * 100) / (總 engaged views * 影片長度(秒) / 60)
     -- ⚠️ 2026-08-27 後偏高，說明見下方 ALTER COLUMN
@@ -82,6 +100,8 @@ BEGIN
     ON stats.video_id = meta.video_id
   LEFT JOIN daily_reach AS reach
     ON stats.video_id = reach.video_id AND stats.date = reach.date
+  LEFT JOIN video_paid AS paid
+    ON stats.video_id = paid.video_id
   WHERE
     meta.channel_id IN (
       'UCCJBSLNtozkO-NqjpPZujiQ',  -- TaiwanPlus News
@@ -106,4 +126,10 @@ BEGIN
       || '不適合拿來看 retention 或跨 2026-08-27 比較。要和 Studio 一致的值請用 API 原值：'
       || '累計請用 YouTube_data.video_stats_latest.average_view_percentage（每週一更新，同一批影片；2026-08-27 後發布的影片，此欄中位數比它高 2.4 點），'
       || '發布後 7 天請用 YouTube_data.video_retention_7d.average_view_percentage。');
+  ALTER TABLE `youtube_channel_summary.video_news_broad`
+    ALTER COLUMN paid_views SET OPTIONS (description =
+      '付費（廣告）觀看，累計值，已包含在 total_views 裡。'
+      || '來源 p_content_owner_traffic_source_a3_owner 的 traffic_source_type = 1（ADVERTISING），與每日流量同一個定義。0 = 沒有付費觀看。'),
+    ALTER COLUMN paid_watch_time_hours SET OPTIONS (description =
+      '付費（廣告）觀看時數（小時），累計值，已包含在 total_watch_time_hours 裡。來源與定義同 paid_views。');
 END;
