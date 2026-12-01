@@ -12,3 +12,11 @@ YouTube,engagements,total_likes + total_comments + total_shares,,按讚 + 留言
 Instagram,engagements,Reels interactions + Shares,,Reels 互動 + 分享,false,
 Facebook,engagements,engagements,Engagements,FB 原生互動數（心情 + 留言 + 分享）,false,
 X,engagements,likes + comments_replies + shares_retweets,,按讚 + 回覆 + 轉推,false,不用 total_actions（不含留言，會低估約 5%）
+YouTube,paid_views,paid_views,Advertising (traffic source),廣告流量來源的觀看（traffic_source_type = ADVERTISING）,false,每日流量才有；已含在 video_views 裡
+Facebook,paid_views,page_video_views_paid / video_views_3s_paid,3-second video views from Boosted posts,推廣（付費）的 3 秒觀看,false,每日流量與影片層都有；已含在 video_views 裡
+Instagram,paid_views,views（media_product_type = AD）,Views from ads,廣告／推廣觀看（帳號洞察的 AD 曝光面）,false,每日流量 2026-11-01 起；已含在 video_views 裡（views = REEL + AD）
+X,paid_views,,,X 不提供付費觀看,false,
+YouTube,paid_watch_time_hours,paid_watch_hours,Watch time from advertising,廣告流量來源的觀看時長（小時）,false,每日流量才有；已含在 watch_time_hours 裡
+Facebook,paid_watch_time_hours,hours_viewed_paid,,推廣觀看時長（小時）= 總時長 − 自然時長,false,只有影片層（2026-12 起收集）；粉專每日流量沒有此指標
+Instagram,paid_watch_time_hours,,,IG 官方 API 不提供付費觀看時長,false,
+X,paid_watch_time_hours,,,X 不提供付費觀看時長,false,

@@ -12,6 +12,9 @@ select
   -- Engaged views：計算方式接近 2026-08-27 之前的舊 Views，輔助參考用（KPI 仍是 views）
   y.total_engaged_views                               as engaged_views,
   y.total_watch_time_hours                            as watch_time_hours,
+  -- 影片層沒有付費拆分（付費只在每日流量 stg_daily__youtube）
+  cast(null as int64)                                 as paid_views,
+  cast(null as float64)                               as paid_watch_time_hours,
   y.total_likes + y.total_comments + y.total_shares   as engagements,
   y.total_impressions                                 as impressions,
   y.total_ctr                                         as ctr,

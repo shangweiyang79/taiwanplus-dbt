@@ -41,3 +41,9 @@ variants:
   q11_newsroom_ig_watch_hours:
     paraphrase: 新聞台 IG 最近幾個月時數有變多嗎？
     en: Has Newsroom's Instagram watch time grown recently?
+  q14_dept_paid_last_month:
+    paraphrase: 新聞部上月在各社群平台有多少觀看是廣告帶來的？時數呢？
+    en: How many of the news department's views and watch hours last month came from paid promotion, by platform?
+  q15_ig_paid_watch_hours:
+    paraphrase: 新聞台 Instagram 上月廣告帶來多少觀看時數？
+    en: How many paid watch hours did Newsroom's Instagram get last month?

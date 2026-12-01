@@ -60,6 +60,12 @@ GLOSSARY = [
      ["views", "觀看", "播放數", "plays"]),
     ("觀看時數", "欄位 watch_time_hours（小時），和觀看數 views 是不同指標；問時數時要選 watch_time_hours，不能用 views 回答。X 沒有觀看時數。",
      ["時數", "觀看時長", "觀看時間", "watch time", "watch hours", "WH"]),
+    ("付費觀看", "每日流量的 paid_views：廣告／推廣帶來的觀看，已包含在 views 裡（不要再加一次），付費佔比 = paid_views / views。"
+     "YouTube、FB 有；IG 從 2026-11-01 起；X、IG Stories 沒有。欄位是 NULL 時要說「不提供」，不是 0。",
+     ["付費", "廣告觀看", "推廣", "加熱", "boosted", "paid views", "ad views", "Ads VV"]),
+    ("付費觀看時數", "每日流量的 paid_watch_time_hours，已包含在 watch_time_hours 裡。只有 YouTube 有；"
+     "FB 每日流量、IG、X 不提供（NULL = 無資料，不是 0）。FB 每支影片的付費時數在影片層 fct_social_post_performance.paid_watch_time_hours。",
+     ["付費時數", "廣告觀看時數", "paid watch time", "paid watch hours"]),
     ("每日流量", "期間內實際發生的觀看（依觀看日），用於總體成效 KPI。表：agg_news_dept_daily_traffic_monthly、fct_daily_traffic。",
      ["daily traffic", "實際觀看"]),
     ("影片層", "期間內發布的影片到今天的累計觀看（依發布日），用於原因分析與影片排行。表：fct_social_post_performance、agg_news_dept_social_monthly。",

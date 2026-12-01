@@ -23,9 +23,10 @@ with expected as (
   select date_trunc(d, month), dept_scope, 'Instagram', sum(v)
   from (
     -- IG 只比 2026-06-01 起的 API 觀看數；之前的觀看數由 dbt 逐支 reel 相減計算（見 stg_daily__instagram_reel_deltas）
-    select Date as d, 'newsroom' as dept_scope, `IG News VV` as v from {{ source('instagram', 'daily_ig_summary_report_new') }} where Date >= '2026-06-01'
-    union all select Date, 'talks', `IG Talks VV` from {{ source('instagram', 'daily_ig_summary_report_new') }} where Date >= '2026-06-01'
-    union all select Date, 'connected', `IG Connected VV` from {{ source('instagram', 'daily_ig_summary_report_new') }} where Date >= '2026-06-01'
+    -- 2026-11-01 起 views 含付費：自然（VV）+ 廣告（Ads VV）
+    select Date as d, 'newsroom' as dept_scope, `IG News VV` + if(Date >= '2026-11-01', `IG News Ads VV`, 0) as v from {{ source('instagram', 'daily_ig_summary_report_new') }} where Date >= '2026-06-01'
+    union all select Date, 'talks', `IG Talks VV` + if(Date >= '2026-11-01', `IG Talks Ads VV`, 0) from {{ source('instagram', 'daily_ig_summary_report_new') }} where Date >= '2026-06-01'
+    union all select Date, 'connected', `IG Connected VV` + if(Date >= '2026-11-01', `IG Connected Ads VV`, 0) from {{ source('instagram', 'daily_ig_summary_report_new') }} where Date >= '2026-06-01'
     union all select date, 'newsroom', `IG News Story VV` from {{ source('instagram', 'ig_stories_pivot_daily') }}
     union all select date, 'talks', `IG Talks Story VV` from {{ source('instagram', 'ig_stories_pivot_daily') }}
     union all select date, 'connected', `IG Connected Story VV` from {{ source('instagram', 'ig_stories_pivot_daily') }}

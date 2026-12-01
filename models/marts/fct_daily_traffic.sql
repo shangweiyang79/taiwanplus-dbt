@@ -7,7 +7,8 @@
 
 {%- set cols = [
     'date', 'dept_scope', 'platform', 'content_type',
-    'views', 'paid_views', 'engaged_views', 'watch_time_hours', 'source_method', 'channel_name',
+    'views', 'paid_views', 'engaged_views', 'watch_time_hours', 'paid_watch_time_hours',
+    'source_method', 'channel_name',
 ] %}
 
 {%- set models = [
@@ -49,6 +50,7 @@ select
   paid_views,
   engaged_views,
   watch_time_hours,
+  paid_watch_time_hours,
   source_method
 from unioned u
 left join collection_end e using (dept_scope, platform)

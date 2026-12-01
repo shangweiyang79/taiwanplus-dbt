@@ -128,6 +128,25 @@ def test_video_layer_coverage_not_triggered():
         assert not any(n.startswith("影片層各平台起始日") for n in build_notes(res, TODAY)), res
 
 
+
+def test_paid_coverage_note():
+    # 用到付費欄位才提醒；期間早於 2026-11-01 且含 IG 時補上 IG 起始日
+    res = [{"rows": [{"year_month": "2026-10", "platform": "Instagram", "dept_scope": "newsroom", "paid_views": None}],
+            "sql": "SELECT year_month, platform, paid_views FROM `p.news_dept_social.agg_news_dept_daily_traffic_monthly`"}]
+    notes = build_notes(res, TODAY)
+    paid = [n for n in notes if n.startswith("付費觀看已包含")]
+    assert paid and "2026-11-01" in paid[0]
+    assert unsaid(paid, "付費觀看已包含在總觀看數裡") == []
+    # 只有 YouTube、期間在 11 月之後：不提 IG 起始日
+    res = [{"rows": [{"year_month": "2026-11", "platform": "YouTube", "paid_watch_time_hours": 12.5}],
+            "sql": "SELECT paid_watch_time_hours FROM `p.news_dept_social.agg_news_dept_daily_traffic_monthly`"}]
+    paid = [n for n in build_notes(res, dt.date(2026, 12, 15)) if n.startswith("付費觀看已包含")]
+    assert paid and "2026-11-01" not in paid[0]
+    # 沒用到付費欄位：不提醒
+    res = [{"rows": [{"year_month": "2026-11", "platform": "YouTube", "views": 1}],
+            "sql": "SELECT views FROM `p.news_dept_social.agg_news_dept_daily_traffic_monthly`"}]
+    assert not any(n.startswith("付費觀看已包含") for n in build_notes(res, dt.date(2026, 12, 15)))
+
 def test_unmatched_numbers():
     from narrator import unmatched_numbers
     res = [{"rows": [{"views": 2345678.0, "x": 567890}], "sql": ""}]

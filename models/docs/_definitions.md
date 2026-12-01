@@ -70,9 +70,25 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 - 起始日：YouTube 2025-06-28、FB 2025-08-01、IG 2025-08-01、IG Stories 2025-09-14、X 2025-12-29。更早的期間沒有每日流量。
 - **IG 於 2026-06-01 換算法**：之前是每支 reel 的 Total Plays 累計快照逐支相減（`source_method = reel_snapshot_delta`），和之後的官方 API 相比通常偏高 10～20%；跨 6/1 比較 IG 趨勢時要說明。
 - IG 觀看時數與 IG 每日報表（`daily_ig_summary_report_new`）同一份數字：2026-10-25 前是人工校正過的歷史紀錄，2026-10-26 起逐支 reel 快照相減；沒有 API 漏抓 / 回傳 0 造成的負數（例如 2026-07 舊報表的時數曾出現大幅負數）。
-- IG 的 views 含影片類 Stories（`story_views` 另列）；YouTube / FB 含付費觀看（`paid_views` 另列）。
+- IG 的 views 含影片類 Stories（`story_views` 另列）；YouTube / FB 含付費觀看，IG 2026-11-01 起也含（`paid_views` 另列）。付費各平台涵蓋範圍見下方「付費觀看」。
 - Connected 的 IG 停更後，舊貼文每天仍有少量觀看；因為連續多日每天不到 100 次，**2026-09-29 起暫停收集每日流量**，最後一天是 2026-09-28（`dept_accounts.daily_traffic_to`）。之後**沒有資料，不是 0 次觀看**（上游報表會補 0，dbt 已排除）。影片層停在 2026-09-30 的快照。
 - TaiwanPlus Livestream 頻道的每日流量到 2026-08-05 為止。
+
+{{ doc('paid_traffic_coverage') }}
+{% enddocs %}
+
+
+{% docs paid_traffic_coverage %}
+**付費觀看（廣告／推廣）**：`paid_views`、`paid_watch_time_hours` 都**已包含在** `views`、`watch_time_hours` 裡，是其中的付費部分；付費佔比 = paid ÷ 總數。NULL = 該平台不提供（無資料），不是 0。
+
+| 平台 | 每日流量 付費觀看次數 | 每日流量 付費觀看時數 | 影片層 |
+|---|---|---|---|
+| YouTube | 有（廣告流量來源） | 有 | 無 |
+| Facebook | 有（`page_video_views_paid`） | **無**（粉專層級沒有此指標） | 次數、時數都有（推廣觀看；時數 2026-12 起收集） |
+| Instagram | **2026-11-01 起**有（帳號洞察的 AD，即廣告／推廣） | **無**（官方 API 不提供） | 無 |
+| IG Stories、X | 無 | 無 | 無 |
+
+IG 2026-11-01 前的 `paid_views` 是 NULL（當時沒有收集），那段期間 IG 的 views 只有自然觀看。
 {% enddocs %}
 
 
@@ -106,6 +122,7 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 - 「成效」「表現」「performance」「總共多少觀看」沒指定指標時 → **每日流量的 `traffic_views`**（總體成效 KPI）。
 - 「為什麼」「原因」「哪些影片 / 主題 / 節目表現好」→ 影片層的 `video_views`，並附上 `post_count`。
 - 「互動」→ `engagements`；「互動率」→ `engagement_rate`；「觀看時長」→ `watch_time_hours`（X 沒有）。
+- 「付費／廣告／推廣觀看」→ 每日流量的 `paid_views`；「付費觀看時數」→ `paid_watch_time_hours`。付費**已包含在**總觀看裡，不要再加一次；問佔比時算 paid ÷ 總數。某平台的付費欄位是 NULL 時要說「該平台不提供付費觀看（時數）」，**不要說成 0**（IG、FB 每日流量沒有付費時數；IG 付費觀看 2026-11-01 起才有）。
 - 各平台的觀看指標原生名稱不同（YouTube Views、IG Plays、FB 3-second video views、X Video views），回答時要用統一名稱「影片觀看數」，必要時括號註明原生名稱。
 - **YouTube 一律以 Views 為主（KPI）**，同時附上 engaged views（每日流量 `traffic_engaged_views`、影片層 `yt_engaged_views`）作為輔助參考。期間跨過 2026-08-27 時（例如比較 7 月與 9 月），要說明 Views 的變化有一部分來自門檻放寬。
 
@@ -146,6 +163,7 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
    - Connected 的 IG 於 2026-07-04 停更；每日流量 2026-09-29 起暫停收集，之後沒有資料（不要說成 0 次觀看），影片層停在 2026-09-30 的快照
    - Talks / Connected 沒有主題分類
    - X 沒有觀看時長
+   - 付費觀看時數只有 YouTube 有（每日流量）；IG 付費觀看從 2026-11-01 起；X、IG Stories 沒有付費資料
    - YouTube Views 定義於 2026-08-27 變更；影片層 YouTube 資料從 2026-01-01 起
    - 影片層各平台起始日不同：IG 2023 年起、FB 2024-01-01 起、YouTube 與 X 2026-01-01 起。2026 年以前只有 IG 和 FB，跨年比較不要用多平台合計（例如 2025 vs 2026 的新聞部總觀看）
    - FB 2024–2025 的影片數字是 2026-11-02 匯出的凍結快照，累計到匯出日、之後不再更新
