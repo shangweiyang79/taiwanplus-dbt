@@ -34,7 +34,7 @@ jobs:
           cache-dependency-path: chatbox_app/requirements.txt
       - run: pip install -r requirements.txt
       # 與 chatbox_app/Dockerfile 的 build 檢查相同；import 只需要一個專案 ID 字串
-      - run: python test_notes.py && python test_ca_client.py && python -c "import ca_client, notes, config, narrator"
+      - run: python test_notes.py && python test_ca_client.py && python test_derived.py && python -c "import ca_client, notes, config, narrator, derived"
         env:
           GCP_PROJECT: build-check
 

@@ -28,6 +28,7 @@
   - THINKING 一題約 32–34 秒，其中「撰寫分析」占 20–22 秒，而且資料要等到最後才會送回。
   - 改成「FAST 取數＋`gemini-3.8-flash` 撰寫」後，3 題判斷型問題的品質相當，時間約 18–21 秒。
   - 撰寫規則直接讀已部署 agent 的 system_instruction，不另存一份。
+- **合計、小計、佔比、與上一期的變化由程式算**（`derived.py`，2026-12-01 起）：撰寫模型是逐字預測數字、不是真的做加法，實測把四平台合計 119,990,130 寫成 120,490,130。現在這些推算值先用程式算好放進 prompt，模型只能照抄、不可自己計算；數字核對（`unmatched_numbers`）也認得這些推算值。
   - 撰寫時偶爾會抄錯數字，所以 `narrator.unmatched_numbers` 會檢查回答裡的數字，查詢結果中找不到的會顯示黃色提醒。
   - 換撰寫模型（`config.NARRATOR_MODEL`）或改 prompt 之後，要跑 `python eval_deep.py` 重新評估。
 - **快速模式**取數正確，但回答常漏掉業務提醒。所以 `notes.build_notes` 會依查詢結果，用固定規則補上提醒：YouTube 8/27 門檻、IG 6/1 換算法、Connected IG 停更、跨平台不可比、本月未完整，以及「查詢範圍」。回答裡已經講過的提醒不會重複附上。
@@ -46,7 +47,7 @@
 cd taiwanplus_dbt/chatbox_app
 pip install -r requirements.txt
 export GCP_PROJECT=<gcp-project>   # 專案 ID 不寫進程式碼（repo 是公開的）；Cloud Run 上沒設時自動用服務所在的專案
-python test_notes.py
+python test_notes.py && python test_derived.py
 streamlit run app.py      # 本機會模擬 data-chatbox-ro，你需要在 SA 上有 serviceAccountTokenCreator
 ```
 
@@ -125,6 +126,7 @@ gcloud iap web get-iam-policy --resource-type=cloud-run --service=data-chatbox -
 - **使用紀錄**：每題一行 JSON 寫到 Cloud Logging，欄位有 user、question、thinking、seconds、error。可以在 Logs Explorer 用 `jsonPayload.component="data-chatbox"` 篩選。
 - **改了新聞部定義之後**：照根目錄 walkthrough §4 重產 AI 定義檔，再重新部署 agent（`ai_context/ca_agent/deploy_agent.py`）。網頁本身不用重新部署。
 - **改了 `notes.py` 的提醒內容**：要跟 `ai_context/news_dept_social_context.md` 的定義保持一致，改完跑 `python test_notes.py`。
+- **改了 `derived.py`（推算值規則）**：跑 `python test_derived.py`，再用 `eval_deep.py` 跑一次題庫，確認回答裡的合計／佔比沒有被數字核對標出。
 - **費用**：
   - Cloud Run：閒置時 0。
   - Gemini Flash（深入分析撰寫）：每題輸入約 1 萬 token，費用不到 1 美分。
