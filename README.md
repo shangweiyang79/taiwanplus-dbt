@@ -52,9 +52,9 @@ flowchart TB
 - **Resolved a metric ambiguity.** "Views" meant two different things in different reports. I split it into **daily traffic** (the KPI: views that *happened* in the period) and **video level** (for root cause: *cumulative* views by publish date). For the same unit and month, the two can differ by **~2×**, which is why the reports used to disagree.
 - **Fixed silent data bugs.** Summing the raw Instagram snapshot table **inflates views 100×+**. The account-level daily deltas also **went negative** whenever the API dropped reels (at one point more than half of an account's reels vanished from the feed in a single day). Per-reel snapshot deltas with a running max fixed it: one month's watch time went from a **six-figure negative** number to the correct positive value.
 - **People are not additive.** Reach ("how many people") can't be summed across days, platforms or content types — one person seen on 7 days counts 7 times. Instead of summing daily reach, the pipeline stores the **platform-deduplicated value for each reporting period** (week, biweekly report window, month), after reverse-engineering how Meta's API snaps date ranges to **Pacific-time** day boundaries ([Decision 6](#decision-6--never-sum-people-store-reach-per-period)). The same finding explained a long-standing ~20% under-count in daily Instagram numbers.
-- **Tested and documented.** **67 tests** (54 generic + 13 singular), source freshness on every actively updated source, and `persist_docs` so every definition also lands in **BigQuery column descriptions**. Business definitions live in **one file** ([`_definitions.md`](models/docs/_definitions.md)).
+- **Tested and documented.** **69 tests** (54 generic + 15 singular), source freshness on every actively updated source, and `persist_docs` so every definition also lands in **BigQuery column descriptions**. Business definitions live in **one file** ([`_definitions.md`](models/docs/_definitions.md)).
 - **Automated, keyless operations.** Every PR is built and tested in an isolated dataset; merging to `main` deploys prod with no manual step. Daily checks run freshness and every test against prod, an event-driven Workflow refreshes YouTube data as soon as it lands instead of guessing a schedule, and a weekly Cloud Run Job replaced a monthly hand-built CSV upload for the YouTube Shorts list. All of it runs on per-job least-privilege service accounts through Workload Identity Federation, with no keys ([§4](#4-data-quality--testing)).
-- **Semantic layer → AI.** 2 semantic models, 17 metrics and 2 saved queries are compiled into an AI context file. A Conversational Analytics agent plus a Streamlit chatbox (Cloud Run behind IAP, **verified read-only** service account) is scored on **26 eval runs** (13 questions × original/paraphrase): **26/26 correct** (right figures, right scope), with a **median latency of 19.8 s** (2026-11-30). Caveat completeness is tracked separately: 22/26. A number checker flags any figure in the answer that is not in the query result.
+- **Semantic layer → AI.** 2 semantic models, 18 metrics and 2 saved queries are compiled into an AI context file. A Conversational Analytics agent plus a Streamlit chatbox (Cloud Run behind IAP, **verified read-only** service account) is scored on **26 eval runs** (13 questions × original/paraphrase): **26/26 correct** (right figures, right scope), with a **median latency of 19.8 s** (2026-11-30). Caveat completeness is tracked separately: 22/26. A number checker flags any figure in the answer that is not in the query result.
 - **Honest forecasting backtest.** Multi-cutoff backtest of **TimesFM vs ARIMA_PLUS vs naive**: TimesFM wins on X (**11%** 28-day error vs 21% naive), but **naive beats it on Newsroom YouTube** (18% vs 27%). So forecasts are used as a reference in the biweekly report, never as a KPI.
 
 This repo is less "I wrote some SQL models" and more **"how I made a messy multi-platform metric trustworthy enough for both dashboards and an LLM to answer from"**. The interesting part is [§3](#3-key-engineering-decisions-).
@@ -110,7 +110,7 @@ flowchart LR
 |---|---|---|---|---|
 | Staging | 13 | view | `dbt_internal` | One model per raw table: rename, cast, dedupe snapshots, add `dept_scope`. `stg_youtube__shorts` is the single "is this a Short" entry point (weekly API list ∪ monthly labelled list) |
 | Intermediate | 2 | view | `dbt_internal` | Union the 4 platforms into one long table; dedupe the CMS post map |
-| Marts — **daily traffic** | `fct_daily_traffic`, `agg_news_dept_daily_traffic_monthly` | view | `news_dept_social` | Day × unit × platform × content type (× YouTube channel). **Overall KPI.** |
+| Marts — **daily traffic** | `fct_daily_traffic`, `agg_news_dept_daily_traffic_monthly` | view | `news_dept_social` | Day × unit × platform × content type (× YouTube channel). **Overall KPI.** Paid (ad / boosted) views and watch time are carried as subsets of the totals; a platform whose API has no paid split stays `NULL` ("not provided"), never 0. |
 | Marts — **video level** | `fct_social_post_performance`, `agg_news_dept_social_monthly` | view | `news_dept_social` | One row per video post. **Root cause**: which videos/topics performed. |
 | Marts — **reach** | `fct_news_reach_period` | view | `news_dept_social` | One row per platform × period (day / week / 28 days / biweekly / month). Deduplicated **people** reached; **never summed** (Decision 6). Newsroom only for now. |
 | Compat | 13 | view | `social_hub` | Same names and outputs as the legacy views, for Looker Studio |
@@ -194,10 +194,10 @@ On 2026-10-27 watch hours moved upstream: the same per-reel logic now lives in t
 
 ## 4. Data quality & testing
 
-**63 dbt tests** run with every `dbt build`.
+**69 dbt tests** run with every `dbt build`.
 
 - **54 generic tests:** `unique` / `not_null` on every grain key, and `accepted_values` on `dept_scope`, `platform`, `content_type` and the reach `scope` / `period_type`. Source tests cover upstream keys too.
-- **13 singular tests:**
+- **15 singular tests:**
 
 | Test | What it guards |
 |---|---|
@@ -205,7 +205,8 @@ On 2026-10-27 watch hours moved upstream: the same per-reel logic now lives in t
 | [`assert_ig_watch_hours_matches_source`](tests/assert_ig_watch_hours_matches_source.sql) | Monthly IG watch hours equal the upstream `ig_daily_watch_hours` view (the same numbers as the IG daily report and the Excel history) |
 | [`assert_daily_traffic_monthly_agg_matches_fct`](tests/assert_daily_traffic_monthly_agg_matches_fct.sql) | The certified monthly KPI table equals the daily fact |
 | [`assert_monthly_agg_matches_fct`](tests/assert_monthly_agg_matches_fct.sql) | Same, for the video-level grain |
-| [`assert_daily_traffic_non_negative`](tests/assert_daily_traffic_non_negative.sql) | No negative views or watch hours (see Decision 2) |
+| [`assert_daily_traffic_non_negative`](tests/assert_daily_traffic_non_negative.sql) | No negative views or watch hours, paid included (see Decision 2) |
+| [`assert_paid_not_exceed_total`](tests/assert_paid_not_exceed_total.sql) | Paid views / paid watch time never exceed the totals they are part of. Instagram reports ad views as a separate surface (`media_product_type = AD`) that is *not* inside Reels views, so forgetting to add it back would break this |
 | [`assert_dept_platform_in_dept_accounts`](tests/assert_dept_platform_in_dept_accounts.sql) | Every unit × platform in the data is registered in the governed seed |
 | [`assert_youtube_channels_match_video_news_broad`](tests/assert_youtube_channels_match_video_news_broad.sql) | The channel seed (unit and name) agrees with the upstream YouTube table, so a channel rename on YouTube fails the daily check |
 | [`assert_post_map_post_has_single_vod`](tests/assert_post_map_post_has_single_vod.sql) | A social post never maps to two CMS videos (prevents fan-out) |
@@ -229,7 +230,7 @@ On 2026-10-27 watch hours moved upstream: the same per-reel logic now lives in t
 
 ## 5. Semantic layer & AI interface
 
-**Semantic layer** ([`models/marts/_marts.yml`](models/marts/_marts.yml)): 2 semantic models (video level, daily traffic), 17 metrics (per-platform views, engaged views, watch time, engagements, `engagement_rate`, `avg_views_per_post`, …) and 2 saved queries (`news_dept_social_performance`, `newsroom_social_performance`).
+**Semantic layer** ([`models/marts/_marts.yml`](models/marts/_marts.yml)): 2 semantic models (video level, daily traffic), 18 metrics (per-platform views, engaged views, watch time, paid views and paid watch time, engagements, `engagement_rate`, `avg_views_per_post`, …) and 2 saved queries (`news_dept_social_performance`, `newsroom_social_performance`).
 
 **One definition source → AI.** [`scripts/build_ai_context.py`](scripts/build_ai_context.py) reads `target/manifest.json` and `semantic_manifest.json`, translates metrics into BigQuery SQL against prod relation names, and generates [`ai_context/news_dept_social_context.md`](ai_context/news_dept_social_context.md). That file is **generated, never hand-edited**. It drives:
 
@@ -274,7 +275,7 @@ No model wins everywhere, and viral-driven series (Talks) aren't forecastable at
 | [`models/social_hub/`](models/social_hub/) | 13 legacy-compatible views for Looker Studio |
 | [`models/docs/_definitions.md`](models/docs/_definitions.md) | **Single source of business definitions** (change definitions only here) |
 | [`seeds/`](seeds/) | Governed mappings: `dept_accounts`, `youtube_channels`, `platform_metric_glossary` |
-| [`tests/`](tests/) | 13 singular data tests |
+| [`tests/`](tests/) | 15 singular data tests |
 | [`macros/`](macros/) | Prod dataset routing; shared macro for per-platform compat views |
 | [`scripts/`](scripts/) | Reconcile, AI-context generator, eval reference runner, forecast backtest |
 | [`ai_context/`](ai_context/) | Generated AI context, eval question bank, CA agent build/deploy/eval, Claude skill |

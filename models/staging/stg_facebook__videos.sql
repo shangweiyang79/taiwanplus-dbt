@@ -5,18 +5,23 @@
 -- 資料分兩段：
 --   current：TaiwanPlus_news_videos，2026-01-01 起，Cloud Run 每天回刷。
 --   history：TaiwanPlus_news_videos_history，2024–2025，2026-11-02 匯出的凍結快照，不再更新。
+-- 付費（推廣）：paid_views = post_video_views_paid（已含在 views 裡）；
+--   paid_watch_time_hours = post_video_view_time − post_video_view_time_organic，2026-12 起收集，
+--   每日／每月回刷補上舊影片後才有值；history 沒有這欄（匯出檔不分），永遠 NULL。
 -- 兩張表照理不重疊（assert_fb_history_no_overlap 會警告）；萬一重疊，以每天更新的 current 為準。
 with current_videos as (
   select
     video_id, video_views_3s, hours_viewed, engagements, title, publish_date,
-    orientation, permalink, description, thumbnail_url
+    orientation, permalink, description, thumbnail_url,
+    video_views_3s_paid, hours_viewed_paid
   from {{ source('facebook', 'TaiwanPlus_news_videos') }}
 ),
 
 history_videos as (
   select
     h.video_id, h.video_views_3s, h.hours_viewed, h.engagements, h.title, h.publish_date,
-    h.orientation, h.permalink, h.description, h.thumbnail_url
+    h.orientation, h.permalink, h.description, h.thumbnail_url,
+    h.video_views_3s_paid, cast(null as float64) as hours_viewed_paid
   from {{ source('facebook', 'TaiwanPlus_news_videos_history') }} h
   where not exists (select 1 from current_videos c where c.video_id = h.video_id)
 ),
@@ -34,6 +39,8 @@ select
   video_views_3s                                  as views,
   cast(null as int64)                             as engaged_views,
   hours_viewed                                    as watch_time_hours,
+  video_views_3s_paid                             as paid_views,
+  hours_viewed_paid                               as paid_watch_time_hours,
   engagements,
   cast(null as int64)                             as impressions,
   cast(null as float64)                           as ctr,

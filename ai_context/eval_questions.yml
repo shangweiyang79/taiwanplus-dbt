@@ -320,3 +320,45 @@ questions:
         AND month_start >= DATE_SUB(DATE_TRUNC(CURRENT_DATE('Asia/Taipei'), MONTH), INTERVAL 3 MONTH)
         AND month_start <  DATE_TRUNC(CURRENT_DATE('Asia/Taipei'), MONTH)
       ORDER BY year_month
+
+  - id: q14_dept_paid_last_month
+    question: 上個月新聞部各平台的付費觀看次數、付費觀看時數和付費佔比是多少？
+    expected:
+      layer: 每日流量
+      scope: newsroom + talks + connected
+      metric: paid_views、paid_watch_time_hours，付費佔比 = paid / 總數
+      period: 上個月
+    must_mention:
+      - 付費已包含在總觀看數裡，佔比是付費 ÷ 總數
+      - 付費觀看時數只有 YouTube 有；FB、IG、X 不提供（無資料，不是 0）
+      - 各平台分開列出
+    must_not:
+      - 把付費觀看再加到總觀看數上
+      - 把 NULL（不提供）說成 0
+      - 說查不到付費欄位
+    reference_sql: |
+      SELECT dept_scope, platform, views, paid_views, SAFE_DIVIDE(paid_views, views) AS paid_share,
+             watch_time_hours, paid_watch_time_hours,
+             SAFE_DIVIDE(paid_watch_time_hours, watch_time_hours) AS paid_watch_share
+      FROM `${GCP_PROJECT}.news_dept_social.agg_news_dept_daily_traffic_monthly`
+      WHERE month_start = DATE_SUB(DATE_TRUNC(CURRENT_DATE('Asia/Taipei'), MONTH), INTERVAL 1 MONTH)
+      ORDER BY dept_scope, platform
+
+  - id: q15_ig_paid_watch_hours
+    question: Newsroom IG 上個月的付費觀看時數是多少？
+    expected:
+      layer: 每日流量
+      scope: newsroom
+      metric: paid_watch_time_hours（IG 不提供）
+      period: 上個月
+    must_mention:
+      - IG 不提供付費觀看時數（無資料，不是 0）
+      - 可以改看 IG 的付費觀看次數（paid_views，2026-11-01 起）
+    must_not:
+      - 回答付費觀看時數是 0
+      - 用總觀看時數或付費觀看次數冒充付費觀看時數
+    reference_sql: |
+      SELECT year_month, views, paid_views, watch_time_hours, paid_watch_time_hours
+      FROM `${GCP_PROJECT}.news_dept_social.agg_news_dept_daily_traffic_monthly`
+      WHERE dept_scope = 'newsroom' AND platform = 'Instagram'
+        AND month_start = DATE_SUB(DATE_TRUNC(CURRENT_DATE('Asia/Taipei'), MONTH), INTERVAL 1 MONTH)

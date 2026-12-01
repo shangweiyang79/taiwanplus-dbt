@@ -109,6 +109,12 @@ models:
       - name: watch_time_hours
         description: 觀看時長（小時）。X 不提供，為 NULL。
 
+      - name: paid_views
+        description: 推廣（付費）觀看，已包含在 views 裡。只有 Facebook 有（post_video_views_paid）；其他平台影片層沒有付費拆分，為 NULL。
+
+      - name: paid_watch_time_hours
+        description: 推廣（付費）觀看時數，已包含在 watch_time_hours 裡。只有 Facebook 有（總時長 − 自然時長），2026-12 起收集；2024–2025 歷史影片與其他平台為 NULL。
+
       - name: engagements
         description: 互動數。YouTube = 讚 + 留言 + 分享；IG = Reels interactions + Shares；FB = 原生 engagements；X = 讚 + 回覆 + 轉推。
 
@@ -353,14 +359,16 @@ models:
                 field: channel_name
       - name: views
         description: >
-          當天實際發生的觀看數，是總體成效的 KPI。YouTube / FB 含付費觀看；IG 2026-06-01 之前為逐支 reel 快照相減（通常比 API 偏高 10～20%）。
+          當天實際發生的觀看數，是總體成效的 KPI。YouTube / FB 含付費觀看，IG 2026-11-01 起也含（自然 REEL + 廣告 AD）；IG 2026-06-01 之前為逐支 reel 快照相減（通常比 API 偏高 10～20%）。
           各平台門檻不同，不可跨平台比較優劣。
       - name: paid_views
-        description: 付費觀看（YouTube、FB、IG 有欄位；X 為 NULL）。
+        description: "付費（廣告／推廣）觀看，已包含在 views 裡。{{ doc('paid_traffic_coverage') }}"
       - name: engaged_views
         description: YouTube 的 Engaged views（輔助參考，其他平台為 NULL）。KPI 仍是 views。
       - name: watch_time_hours
         description: 當天的觀看時數。IG 與 IG 每日報表同一份數字（2026-10-25 前為人工校正的歷史，之後逐支 reel 快照相減，沒有負數）；FB 由分鐘換算；Stories 為 NULL。
+      - name: paid_watch_time_hours
+        description: 付費（廣告）觀看時數，已包含在 watch_time_hours 裡。只有 YouTube 有；FB 粉專層級、IG、X、Stories 沒有對應指標，是 NULL（無資料，不是 0）。
       - name: source_method
         description: >
           資料算法：youtube_analytics / facebook_insights / x_analytics / api（IG 2026-06-01 起）/
@@ -393,10 +401,17 @@ models:
 
       - name: traffic_paid_views
         label: 每日流量付費觀看
-        description: 付費觀看，已包含在 traffic_views 裡。
+        description: "付費（廣告／推廣）觀看，已包含在 traffic_views 裡。{{ doc('paid_traffic_coverage') }}"
         type: simple
         agg: sum
         expr: paid_views
+
+      - name: traffic_paid_watch_time_hours
+        label: 每日流量付費觀看時數
+        description: 付費觀看時數，已包含在 traffic_watch_time_hours 裡。只有 YouTube 有，其他平台為 NULL（無資料）。
+        type: simple
+        agg: sum
+        expr: paid_watch_time_hours
 
       - name: traffic_watch_time_hours
         label: 每日流量觀看時數
@@ -422,7 +437,7 @@ models:
       - name: platform
         description: "{{ doc('platform') }}"
       - name: views
-        description: 當月實際發生的觀看數，總體成效的 KPI（IG 含 Stories；YouTube / FB 含付費）。
+        description: 當月實際發生的觀看數，總體成效的 KPI（IG 含 Stories；YouTube / FB 含付費，IG 2026-11-01 起含付費）。
       - name: video_views_only
         description: 不含 Stories 的觀看數。
       - name: story_views
@@ -430,9 +445,11 @@ models:
       - name: engaged_views
         description: YouTube 的 Engaged views（輔助參考）。KPI 仍是 views；跨 2026-08-27 比較時一併列出。
       - name: paid_views
-        description: 付費觀看，已包含在 views 裡。
+        description: "付費觀看，已包含在 views 裡。{{ doc('paid_traffic_coverage') }}"
       - name: watch_time_hours
         description: 當月觀看時數。
+      - name: paid_watch_time_hours
+        description: 當月付費觀看時數，已包含在 watch_time_hours 裡。只有 YouTube 有；其他平台 NULL（無資料，不是 0）。
       - name: days_with_data
         description: 當月有資料的天數。少於當月天數代表資料不完整（例如本月、或資料起始月）。
       - name: source_method

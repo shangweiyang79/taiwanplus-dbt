@@ -21,6 +21,9 @@ YT_BREAK = dt.date(2026, 8, 27)
 IG_BREAK = dt.date(2026, 6, 1)
 # 影片層 YouTube / X 從這天起；更早只有 IG（2023 起）與 FB（2024 起，2024–2025 是凍結快照）
 VIDEO_LAYER_ALL_PLATFORMS = dt.date(2026, 1, 1)
+# IG 每日流量的付費觀看（帳號洞察的 AD）從這天起才有；之前是 NULL（沒有收集）
+IG_PAID_START = dt.date(2026, 11, 1)
+_PAID_COL = re.compile(r"\bpaid_(views|watch_time_hours)\b", re.IGNORECASE)
 DAILY_TABLES = {"agg_news_dept_daily_traffic_monthly", "fct_daily_traffic"}
 VIDEO_TABLES = {"fct_social_post_performance", "agg_news_dept_social_monthly"}
 SCOPE_LABELS = {"newsroom": "Newsroom", "talks": "Talks", "connected": "Connected"}
@@ -95,6 +98,13 @@ def _facts(results):
     return platforms, scopes, tables, (min(dates), max(dates)) if dates else None
 
 
+def _uses_paid(results):
+    """查詢有用到付費欄位（SQL 或結果欄位名）。"""
+    sql = "\n".join(res.get("sql") or "" for res in results)
+    cols = {k for res in results for r in res["rows"] for k in r}
+    return bool(_PAID_COL.search(sql)) or any(_PAID_COL.search(c) for c in cols)
+
+
 def build_notes(results, today=None):
     """依查詢結果產生資料提醒（list[str]）。"""
     today = today or dt.date.today()
@@ -114,6 +124,11 @@ def build_notes(results, today=None):
     if "Instagram" in platforms and (not scopes or "connected" in scopes):
         notes.append("Connected 的 IG 已於 2026-07-04 停更，之後的觀看來自舊貼文；"
                      "2026-09-29 起暫停收集每日流量，之後沒有資料（不是 0 次觀看）。")
+    if _uses_paid(results):
+        ig_start = ("IG 付費觀看從 2026-11-01 起才有，之前沒有收集；"
+                    if ("Instagram" in platforms or not platforms) and (not period or period[0] < IG_PAID_START) else "")
+        notes.append("付費觀看已包含在總觀看數裡（是其中的一部分，不要再加一次）。"
+                     f"{ig_start}付費觀看時數只有 YouTube 有，FB 每日流量、IG、X 不提供（是無資料，不是 0）。")
     if len(platforms) >= 2:
         notes.append("各平台觀看門檻與受眾不同（FB 3 秒、X 連續 2 秒、IG 約 0.3～0.5 秒、YouTube 約 1 秒），"
                      "不能用絕對值比較平台優劣；FB 數字大是因為菲律賓受眾，不是門檻低。")
@@ -129,6 +144,7 @@ _ALREADY_SAID = {
     "影片層各平台起始日": ("起始日", "2026 年以前", "凍結", "snapshot", "2026-01-01 起"),
     # 只講停更、沒講暫停收集時仍要補提醒，所以關鍵字用「暫停收集」相關的字
     "Connected 的 IG": ("暫停收集", "9-29", "9/29", "9 月 29", "paused"),
+    "付費觀看已包含": ("已包含", "包含在", "included"),
     "各平台觀看門檻": ("門檻", "threshold"),
     "期間包含本月": ("本月", "尚未完整", "incomplete"),
 }

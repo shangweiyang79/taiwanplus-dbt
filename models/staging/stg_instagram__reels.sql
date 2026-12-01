@@ -22,6 +22,9 @@ with
     `Total Plays`                                   as views,
     cast(null as int64)                             as engaged_views,
     `View total time_hrs`                           as watch_time_hours,
+    -- reel 層級 API 沒有付費拆分（views 是自然觀看）
+    cast(null as int64)                             as paid_views,
+    cast(null as float64)                           as paid_watch_time_hours,
     `Reels interactions` + `Shares`                 as engagements,
     cast(null as int64)                             as impressions,
     cast(null as float64)                           as ctr,
