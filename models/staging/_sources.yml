@@ -18,7 +18,8 @@ sources:
           新聞部（Newsroom + Talks + Connected）YouTube 影片表，一列一支影片，數字為累計值。
           由 Workflow `youtube-owner-chain` 在 owner 報表有新資料時重建（取代原本每天 13:00 的排程查詢），只含 2026-01-01 之後發布的影片。
           dept_scope = 'newsroom' 的部分與 video_news_livestream 完全一致（2026-10-12 實測影片清單相同、觀看數 0 差異）。
-          定義見 news_classification_project/deploy/sql/video_news_broad.sql。
+          paid_views / paid_watch_time_hours 是付費（廣告，traffic_source_type = 1）的累計值，已包含在 total_views / total_watch_time_hours 裡。
+          定義見 orchestration/sql/refresh_video_news_broad.sql。
         # 以「最新一支影片的發布時間」判斷新鮮度。表雖然每天重建，但 YouTube owner 報表
         # 本身有延遲，2026-10-12 實測最新影片是 5 天前發布，所以門檻放寬到 7 / 10 天。
         config:

@@ -10,8 +10,8 @@
 --      YouTube 的 Views 於 2026-08-27 放寬（30 秒 → 1 秒），跨 8/27 比較時另附 engaged_views 參考（KPI 仍是 views）。
 --   2. 數字都是累計值，愈晚發布累計愈少，最新月份天生偏低。
 --   3. impressions / ctr 只有 YouTube 有；watch_time_hours X 沒有。
---   4. paid_views / paid_watch_time_hours 只有 Facebook 有（推廣觀看，已含在 views / watch_time_hours 裡）；
---      其他平台影片層沒有付費拆分，是 NULL。付費時數 2026-12 起才收集，2024–2025 歷史影片永遠 NULL。
+--   4. paid_views / paid_watch_time_hours 只有 Facebook、YouTube 有（付費／推廣觀看，已含在 views / watch_time_hours 裡）；
+--      IG、X 影片層沒有付費拆分，是 NULL。FB 付費時數 2026-12 起才收集，2024–2025 歷史影片永遠 NULL。
 select
   -- 單欄唯一鍵（semantic layer 的 primary entity）：不同平台的貼文 ID 理論上可能撞號
   concat(m.platform, ':', m.join_key)               as post_uid,
