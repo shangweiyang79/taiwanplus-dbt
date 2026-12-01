@@ -110,10 +110,14 @@ models:
         description: 觀看時長（小時）。X 不提供，為 NULL。
 
       - name: paid_views
-        description: 推廣（付費）觀看，已包含在 views 裡。只有 Facebook 有（post_video_views_paid）；其他平台影片層沒有付費拆分，為 NULL。
+        description: >
+          推廣（付費）觀看，累計值，已包含在 views 裡。Facebook（post_video_views_paid）與 YouTube（廣告流量來源，traffic_source_type = 1）有；
+          IG、X 影片層沒有付費拆分，為 NULL。YouTube 的 0 代表沒有付費觀看。
 
       - name: paid_watch_time_hours
-        description: 推廣（付費）觀看時數，已包含在 watch_time_hours 裡。只有 Facebook 有（總時長 − 自然時長），2026-12 起收集；2024–2025 歷史影片與其他平台為 NULL。
+        description: >
+          推廣（付費）觀看時數，累計值，已包含在 watch_time_hours 裡。Facebook（總時長 − 自然時長，2026-12 起收集，2024–2025 歷史影片為 NULL）
+          與 YouTube（廣告流量來源的觀看時數）有；IG、X 為 NULL。
 
       - name: engagements
         description: 互動數。YouTube = 讚 + 留言 + 分享；IG = Reels interactions + Shares；FB = 原生 engagements；X = 讚 + 回覆 + 轉推。
