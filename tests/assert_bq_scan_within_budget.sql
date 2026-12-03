@@ -4,13 +4,16 @@
 -- 一個月掃了 2.7 TiB，等到帳單出來才發現。這個 test 要抓的是「自動化自己失控」。
 --
 -- 只算自動化：服務帳號 + 所有 BQ 排程查詢（有些掛在個人帳號下，用 job_id 前綴判斷）。
--- 不算：人手動的查詢、CI（dbt-ci）、CD（dbt-prod、dbt-deployer）。開發日一天就 100+ GiB
--- （一次 PR CI 15–25、一次 CD 10–20），連續幾天開發就會誤報，而且那是自己知道的花費。
+-- 不算：人手動的查詢、CI（dbt-ci）、CD（dbt-prod、dbt-deployer）、chatbox 的開發／評估
+-- （data-chatbox-ro 上 conversation-id 為 eval-* / probe-*，或 agent 為 news-dept-social-test）。
+-- 開發日一天就 100+ GiB（一次 PR CI 15–25、一次 CD 10–20、一輪 chatbox 評估約 50），
+-- 連續幾天開發就會誤報，而且那是自己知道的花費。
 --
--- 門檻 450 GiB/7 天。依據（2026-11-27 實測 90 天的各類別 7 天量）：
---   限流後預估平常一週約 260（yt-chain ~60、dbt-runner ~150、排程查詢 26、ingestion 12、其他）；
---   所有類別最大值同一週疊在一起約 510（極少）；11 月失控時自動化每週 600–890。
---   失控開始後約 2–3 天累積到門檻就會寄信。2026-12-03 滿一週實測後，門檻改成實際平常週的約 1.7 倍。
+-- 門檻 450 GiB/7 天。2026-12-03 用限流後第一個完整週（11/27–12/03）實測校準：
+--   平常一週約 362（dbt-runner ~198、yt-chain ~103、youtube-shorts-fetcher ~32、
+--   chatbox 使用者真實對話 ~20、其他 ~9），比 11/27 預估的 260 高。門檻約是實測的 1.25 倍；
+--   原訂的 1.7 倍約 620，已落在 11 月失控時每週 600–890 的範圍，等於抓不到失控，所以維持 450。
+--   該週原本 451 GiB 超標，其中 112 GiB 是 11/30–12/01 的 chatbox 評估（才加了上面的排除）。
 --
 -- 失敗時：看回傳的 top_accounts 是誰在掃，再查它被觸發幾次（orchestration/README.md「成本防線」）。
 --
@@ -20,7 +23,7 @@
 {{ config(enabled = env_var('DBT_COST_CHECK', 'false') == 'true') }}
 
 {% set limit_gib = var('bq_7d_scan_limit_gib', 450) %}
--- 限流（PR #16）11/26 上線，之前的日子不算，否則前 7 天每天都會報錯；2026-12-03 以後這個參數就沒有作用了。
+-- 限流（PR #16）11/26 上線，之前的日子不算，否則前 7 天每天都會報錯；2026-12-03 以後視窗已完全在它之後，這個參數就沒有作用了。
 -- 視窗不滿 7 天時門檻不縮小：第一版縮小後第一天門檻只剩 71 GiB，11/27 開發日就誤報了兩次。
 {% set since = var('bq_scan_check_since', '2026-11-27') %}
 
@@ -42,6 +45,13 @@ jobs as (
         ends_with(user_email, 'gserviceaccount.com')
         and split(user_email, '@')[offset(0)] not in ('dbt-ci', 'dbt-prod', 'dbt-deployer')
       )
+    )
+    -- chatbox 的開發／評估（eval_deep.py、探測、測試用 agent）和 CI 同類，不算；使用者真正的提問照算。
+    -- Conversational Analytics API 送出的 job 帶 labels：conversation-id、data-agent-id。
+    and not exists (
+      select 1 from unnest(labels) as l
+      where (l.key = 'conversation-id' and regexp_contains(l.value, r'^(eval|probe)-'))
+         or (l.key = 'data-agent-id' and l.value = 'news-dept-social-test')
     )
 ),
 
