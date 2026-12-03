@@ -140,7 +140,9 @@ sources:
         error_after: {count: 48, period: hour}
     tables:
       - name: News
-        description: Newsroom 的 IG 帳號。
+        description: >
+          Newsroom 的 IG 帳號。`Total Plays` 是 media insights 的 views（只算自然觀看）；
+          `Paid Plays` = total_views − views（付費／推廣觀看），2026-12-04 起的快照才有，之前為 NULL。
       - name: Talks
         description: Talks 的 IG 帳號。沒有 caption / thumbnail_url 欄位。
       - name: daily_ig_summary_report

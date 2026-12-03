@@ -85,7 +85,7 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 |---|---|---|---|
 | YouTube | 有（廣告流量來源） | 有 | 次數、時數都有（廣告流量來源，2026-01-01 起發布的影片） |
 | Facebook | 有（`page_video_views_paid`） | **無**（粉專層級沒有此指標） | 次數、時數都有（推廣觀看；時數 2026-12 起收集） |
-| Instagram | **2026-11-01 起**有（帳號洞察的 AD，即廣告／推廣） | **無**（官方 API 不提供） | 無 |
+| Instagram | **2026-11-01 起**有（帳號洞察的 AD，即廣告／推廣） | **無**（官方 API 不提供） | 次數：只有 Newsroom，2026-12-04 起的快照才有（total_views − views）；時數無 |
 | IG Stories、X | 無 | 無 | 無 |
 
 IG 2026-11-01 前的 `paid_views` 是 NULL（當時沒有收集），那段期間 IG 的 views 只有自然觀看。
