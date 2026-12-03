@@ -111,7 +111,7 @@ flowchart LR
 | Staging | 13 | view | `dbt_internal` | One model per raw table: rename, cast, dedupe snapshots, add `dept_scope`. `stg_youtube__shorts` is the single "is this a Short" entry point (weekly API list ∪ monthly labelled list) |
 | Intermediate | 2 | view | `dbt_internal` | Union the 4 platforms into one long table; dedupe the CMS post map |
 | Marts — **daily traffic** | `fct_daily_traffic`, `agg_news_dept_daily_traffic_monthly` | view | `news_dept_social` | Day × unit × platform × content type (× YouTube channel). **Overall KPI.** Paid (ad / boosted) views and watch time are carried as subsets of the totals; a platform whose API has no paid split stays `NULL` ("not provided"), never 0. |
-| Marts — **video level** | `fct_social_post_performance`, `agg_news_dept_social_monthly` | view | `news_dept_social` | One row per video post. **Root cause**: which videos/topics performed. |
+| Marts — **video level** | `fct_social_post_performance`, `agg_news_dept_social_monthly` | view | `news_dept_social` | One row per video post. **Root cause**: which videos/topics performed. Paid views are carried per video for YouTube, Facebook and Instagram (Newsroom; reel `total_views − views`, since the native reel metric counts organic plays only). |
 | Marts — **reach** | `fct_news_reach_period` | view | `news_dept_social` | One row per platform × period (day / week / 28 days / biweekly / month). Deduplicated **people** reached; **never summed** (Decision 6). Newsroom only for now. |
 | Compat | 13 | view | `social_hub` | Same names and outputs as the legacy views, for Looker Studio |
 | Seeds | 3 | table | `news_dept_social` | Governed mappings: unit × platform × raw table, YouTube channel → unit, metric glossary |
