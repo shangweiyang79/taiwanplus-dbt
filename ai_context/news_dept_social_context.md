@@ -1,6 +1,6 @@
 # TaiwanPlus 新聞部社群成效：AI 查詢說明
 
-> 由 `taiwanplus_dbt/scripts/build_ai_context.py` 自動產生（2026-12-01），**不要手改**。
+> 由 `taiwanplus_dbt/scripts/build_ai_context.py` 自動產生（2026-12-03），**不要手改**。
 > 定義的來源是 dbt 專案：`models/docs/_definitions.md`、`models/marts/_marts.yml`、`seeds/`。
 > 資料庫是 BigQuery（專案 `${GCP_PROJECT}`，查詢時代換成實際的專案 ID；位置 asia-east1），SQL 一律用 GoogleSQL。
 
@@ -138,7 +138,7 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 
 ### `${GCP_PROJECT}.news_dept_social.agg_news_dept_daily_traffic_monthly`
 
-一列 = 月 × 新聞部單位 × 平台，新聞部「總體成效」的認證匯總表（每日流量）。 問總體成效、趨勢、某月總共多少觀看時直接讀這張，不要自己從明細加總。 **新聞部（News Department）= Newsroom + Talks + Connected 三個單位。**  - 問「新聞部」的社群成效時，三個單位都要算；只有明確說 Newsroom（新聞台）時才篩 `dept_scope = 'newsroom'`。 - 各單位經營的平台：   - Newsroom：YouTube（TaiwanPlus News / TaiwanPlus Livestream / TaiwanPlus Explains）、Instagram、Facebook、X   - Talks：YouTube（Taiwan Talks）、Instagram   - Connected：YouTube（CONNECTED on TaiwanPlus）；Instagram 於 2026-07-04 停更，歷史資料保留，每日流量 2026-09-29 起暫停收集 - 單位、平台、原表的完整對照見 seed `dept_accounts`。 **新聞部的觀看數有兩層，口徑不同、數字不同，不能混用：**  | | 每日流量（daily traffic） | 影片層（video level） | |---|---|---| | 意思 | 該期間內**實際發生**的觀看，不管影片何時發布 | 該期間**發布**的影片，到今天為止的**累計**觀看 | | 用途 | **總體成效（KPI）**：某月 / 某期間總共多少觀看、整體趨勢 | **原因分析**：哪些影片 / 主題 / 節目表現好、為什麼 | | 表 | `agg_news_dept_daily_traffic_monthly`、`fct_daily_traffic` | `agg_news_dept_social_monthly`、`fct_social_post_performance` | | 指標 | `traffic_views` | `video_views` |  例（2026-09 實測）：YouTube Newsroom 的每日流量約為影片層的 1.5 倍；IG Talks 則相反，影片層約為每日流量的 2 倍。  每日流量的資料限制： - 起始日：YouTube 2025-06-28、FB 2025-08-01、IG 2025-08-01、IG Stories 2025-09-14、X 2025-12-29。更早的期間沒有每日流量。 - **IG 於 2026-06-01 換算法**：之前是每支 reel 的 Total Plays 累計快照逐支相減（`source_method = reel_snapshot_delta`），和之後的官方 API 相比通常偏高 10～20%；跨 6/1 比較 IG 趨勢時要說明。 - IG 觀看時數與 IG 每日報表（`daily_ig_summary_report_new`）同一份數字：2026-10-25 前是人工校正過的歷史紀錄，2026-10-26 起逐支 reel 快照相減；沒有 API 漏抓 / 回傳 0 造成的負數（例如 2026-07 舊報表的時數曾出現大幅負數）。 - IG 的 views 含影片類 Stories（`story_views` 另列）；YouTube / FB 含付費觀看，IG 2026-11-01 起也含（`paid_views` 另列）。付費各平台涵蓋範圍見下方「付費觀看」。 - Connected 的 IG 停更後，舊貼文每天仍有少量觀看；因為連續多日每天不到 100 次，**2026-09-29 起暫停收集每日流量**，最後一天是 2026-09-28（`dept_accounts.daily_traffic_to`）。之後**沒有資料，不是 0 次觀看**（上游報表會補 0，dbt 已排除）。影片層停在 2026-09-30 的快照。 - TaiwanPlus Livestream 頻道的每日流量到 2026-08-05 為止。
+一列 = 月 × 新聞部單位 × 平台，新聞部「總體成效」的認證匯總表（每日流量）。 問總體成效、趨勢、某月總共多少觀看時直接讀這張，不要自己從明細加總。 **新聞部（News Department）= Newsroom + Talks + Connected 三個單位。**
 
 | 欄位 | 說明 |
 |---|---|
@@ -150,7 +150,7 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 | `video_views_only` | 不含 Stories 的觀看數。 |
 | `story_views` | IG 影片類 Stories 的觀看數（只有 IG 有）。 |
 | `engaged_views` | YouTube 的 Engaged views（輔助參考）。KPI 仍是 views；跨 2026-08-27 比較時一併列出。 |
-| `paid_views` | 付費觀看，已包含在 views 裡。**付費觀看（廣告／推廣）**：`paid_views`、`paid_watch_time_hours` 都**已包含在** `views`、`watch_time_hours` 裡，是其中的付費部分；付費佔比 = paid ÷ 總數。NULL = 該平台不提供（無資料），不是 0。  | 平台 | 每日流量 付費觀看次數 | 每日流量 付費觀看時數 | 影片層 | |---|---|---|---| | YouTube | 有（廣告流量來源） | 有 | 無 | | Facebook | 有（`page_video_views_paid`） | **無**（粉專層級沒有此指標） | 次數、時數都有（推廣觀看；時數 2026-12 起收集） | | Instagram | **2026-11-01 起**有（帳號洞察的 AD，即廣告／推廣） | **無**（官方 API 不提供） | 無 | | IG Stories、X | 無 | 無 | 無 |  IG 2026-11-01 前的 `paid_views` 是 NULL（當時沒有收集），那段期間 IG 的 views 只有自然觀看。 |
+| `paid_views` | 付費觀看，已包含在 views 裡。**付費觀看（廣告／推廣）**：`paid_views`、`paid_watch_time_hours` 都**已包含在** `views`、`watch_time_hours` 裡，是其中的付費部分；付費佔比 = paid ÷ 總數。NULL = 該平台不提供（無資料），不是 0。 |
 | `watch_time_hours` | 當月觀看時數。 |
 | `paid_watch_time_hours` | 當月付費觀看時數，已包含在 watch_time_hours 裡。只有 YouTube 有；其他平台 NULL（無資料，不是 0）。 |
 | `days_with_data` | 當月有資料的天數。少於當月天數代表資料不完整（例如本月、或資料起始月）。 |
@@ -170,9 +170,9 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 | `dept_scope` | 新聞部內的單位：`newsroom`（新聞台）、`talks`、`connected`。三者合起來就是「新聞部」。 |
 | `platform` | 社群平台：`YouTube`、`Instagram`、`Facebook`、`X`。 |
 | `content_type` | 內容類型：`video`（影片 / reels）或 `story`（IG 影片類 Stories）。 |
-| `channel_name` | YouTube 頻道名稱，只有 YouTube 有值，其他平台為 NULL（每個單位只有一個帳號）。值來自 seed `youtube_channels`： `TaiwanPlus News`、`TaiwanPlus Explains`、`TaiwanPlus Livestream`（以上屬 newsroom）、`Taiwan Talks`（talks）、`CONNECTED on TaiwanPlus`（connected）。 問單一頻道（例如「Explains 近期成效」）時用這欄篩選，不要用 `dept_scope = 'newsroom'` 代替。 |
+| `channel_name` | YouTube 頻道名稱，只有 YouTube 有值，其他平台為 NULL（每個單位只有一個帳號）。值來自 seed `youtube_channels`： `TaiwanPlus News`、`TaiwanPlus Explains`、`TaiwanPlus Livestream`（以上屬 newsroom）、`Taiwan Talks`（talks）、`CONNECTED on TaiwanPlus`（connected）。 問單一頻道（例如「Explains 近期成效」）時用這欄篩選，不要用 `dept_scope = 'newsroom'` 代替。 |
 | `views` | 影片觀看數，各平台定義不同（見 §1）。 |
-| `paid_views` | 付費（廣告／推廣）觀看，已包含在 views 裡。**付費觀看（廣告／推廣）**：`paid_views`、`paid_watch_time_hours` 都**已包含在** `views`、`watch_time_hours` 裡，是其中的付費部分；付費佔比 = paid ÷ 總數。NULL = 該平台不提供（無資料），不是 0。  | 平台 | 每日流量 付費觀看次數 | 每日流量 付費觀看時數 | 影片層 | |---|---|---|---| | YouTube | 有（廣告流量來源） | 有 | 無 | | Facebook | 有（`page_video_views_paid`） | **無**（粉專層級沒有此指標） | 次數、時數都有（推廣觀看；時數 2026-12 起收集） | | Instagram | **2026-11-01 起**有（帳號洞察的 AD，即廣告／推廣） | **無**（官方 API 不提供） | 無 | | IG Stories、X | 無 | 無 | 無 |  IG 2026-11-01 前的 `paid_views` 是 NULL（當時沒有收集），那段期間 IG 的 views 只有自然觀看。 |
+| `paid_views` | 付費（廣告／推廣）觀看，已包含在 views 裡。**付費觀看（廣告／推廣）**：`paid_views`、`paid_watch_time_hours` 都**已包含在** `views`、`watch_time_hours` 裡，是其中的付費部分；付費佔比 = paid ÷ 總數。NULL = 該平台不提供（無資料），不是 0。 |
 | `engaged_views` | YouTube 的 Engaged views（輔助參考，其他平台為 NULL）。KPI 仍是 views。 |
 | `watch_time_hours` | 當天的觀看時數。IG 與 IG 每日報表同一份數字（2026-10-25 前為人工校正的歷史，之後逐支 reel 快照相減，沒有負數）；FB 由分鐘換算；Stories 為 NULL。 |
 | `paid_watch_time_hours` | 付費（廣告）觀看時數，已包含在 watch_time_hours 裡。只有 YouTube 有；FB 粉專層級、IG、X、Stories 沒有對應指標，是 NULL（無資料，不是 0）。 |
@@ -180,7 +180,7 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 
 ### `${GCP_PROJECT}.news_dept_social.agg_news_dept_social_monthly`
 
-一列 = 月 × 新聞部單位 × 平台，新聞部社群成效的認證匯總表。 常見問題（新聞部 / 各單位 / 各平台的逐月成效）直接查這張，不要從明細自己加總。 **新聞部（News Department）= Newsroom + Talks + Connected 三個單位。**  - 問「新聞部」的社群成效時，三個單位都要算；只有明確說 Newsroom（新聞台）時才篩 `dept_scope = 'newsroom'`。 - 各單位經營的平台：   - Newsroom：YouTube（TaiwanPlus News / TaiwanPlus Livestream / TaiwanPlus Explains）、Instagram、Facebook、X   - Talks：YouTube（Taiwan Talks）、Instagram   - Connected：YouTube（CONNECTED on TaiwanPlus）；Instagram 於 2026-07-04 停更，歷史資料保留，每日流量 2026-09-29 起暫停收集 - 單位、平台、原表的完整對照見 seed `dept_accounts`。 **影片觀看數，是「社群成效」的預設主指標。**  各平台的原生指標名稱與計算門檻不同，這裡統一叫 `video_views`：  | 平台 | 原生欄位 | 平台上的名稱 | 計算門檻 | |---|---|---|---| | YouTube | total_views | Views | **2026-08-27 起播放約 1 秒即計一次；之前約 30 秒**（舊標準約等於現在的 Engaged views） | | Instagram | Total Plays | Plays | 播放約 0.3～0.5 秒即計（取最新一天的累計快照） | | Facebook | video_views_3s | 3-second video views | 播放滿 3 秒，**目前四個平台中門檻最嚴格** | | X | total_video_views | Video views | 連續播放 2 秒 |  YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之前的舊 Views，作為**輔助參考**。**KPI 仍是 Views**。  解讀規則： 1. **不能跨平台比較優劣**。各平台的計算門檻不同、受眾結構也不同，絕對值不能直接比較。跨平台加總只能看整體量級。    - **FB 的數字最大，不是因為門檻低**（FB 的 3 秒其實比 IG、X、現在的 YouTube 都嚴格），而是因為 FB 的觀眾群以**菲律賓**最多，和菲律賓有關的新聞在 FB 表現最好。    - 實測：2026 年 Newsroom 在 FB 上，標題提到菲律賓的貼文平均觀看是其他貼文的 7.8 倍；這些貼文只占貼文數 1.7%，卻貢獻 FB 總觀看的 12%。 2. **要比較時，看同一平台自己的逐月趨勢**。 3. **YouTube 的 Views 於 2026-08-27 放寬門檻**。KPI 仍以 Views 為準，但期間跨過 8/27 時要說明影響：    - 實測 8/27 之前 Views 約為 Engaged views 的 1.1～1.3 倍，8/27 起變成 2.1～2.7 倍，所以 8/27 之後 Views 的成長有相當部分來自定義放寬。    - 同時列出 Engaged views 作為輔助參考，幫助判斷實際的觀看變化。 4. **數字都是累計值**，愈晚發布的影片累計天數愈少，最新月份天生偏低，不代表成效衰退。 5. 對照表也存在 seed `platform_metric_glossary`。
+一列 = 月 × 新聞部單位 × 平台，新聞部社群成效的認證匯總表。 常見問題（新聞部 / 各單位 / 各平台的逐月成效）直接查這張，不要從明細自己加總。 **新聞部（News Department）= Newsroom + Talks + Connected 三個單位。**
 
 | 欄位 | 說明 |
 |---|---|
@@ -206,7 +206,7 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 | 欄位 | 說明 |
 |---|---|
 | `post_uid` | 貼文唯一鍵，格式為 `平台:貼文 ID`。 |
-| `channel_name` | YouTube 頻道名稱，只有 YouTube 有值，其他平台為 NULL（每個單位只有一個帳號）。值來自 seed `youtube_channels`： `TaiwanPlus News`、`TaiwanPlus Explains`、`TaiwanPlus Livestream`（以上屬 newsroom）、`Taiwan Talks`（talks）、`CONNECTED on TaiwanPlus`（connected）。 問單一頻道（例如「Explains 近期成效」）時用這欄篩選，不要用 `dept_scope = 'newsroom'` 代替。 |
+| `channel_name` | YouTube 頻道名稱，只有 YouTube 有值，其他平台為 NULL（每個單位只有一個帳號）。值來自 seed `youtube_channels`： `TaiwanPlus News`、`TaiwanPlus Explains`、`TaiwanPlus Livestream`（以上屬 newsroom）、`Taiwan Talks`（talks）、`CONNECTED on TaiwanPlus`（connected）。 問單一頻道（例如「Explains 近期成效」）時用這欄篩選，不要用 `dept_scope = 'newsroom'` 代替。 |
 | `vod_id` | CMS 的 VOD ID。只有 Newsroom 且走過 CMS 發布流程的貼文才有，其餘為 NULL。 |
 | `platform` | 社群平台：`YouTube`、`Instagram`、`Facebook`、`X`。 |
 | `dept_scope` | 新聞部內的單位：`newsroom`（新聞台）、`talks`、`connected`。三者合起來就是「新聞部」。 |
@@ -221,8 +221,8 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 | `views` | 影片觀看數，各平台定義不同（見 §1）。 |
 | `engaged_views` | YouTube 的 Engaged views（輔助參考），其他平台為 NULL。計算方式接近 2026-08-27 之前的舊 Views。 KPI 仍是 views；跨 8/27 比較時一併列出這欄，說明 views 的變化有多少來自定義放寬。 |
 | `watch_time_hours` | 觀看時長（小時）。X 不提供，為 NULL。 |
-| `paid_views` | 推廣（付費）觀看，已包含在 views 裡。只有 Facebook 有（post_video_views_paid）；其他平台影片層沒有付費拆分，為 NULL。 |
-| `paid_watch_time_hours` | 推廣（付費）觀看時數，已包含在 watch_time_hours 裡。只有 Facebook 有（總時長 − 自然時長），2026-12 起收集；2024–2025 歷史影片與其他平台為 NULL。 |
+| `paid_views` | 推廣（付費）觀看，累計值，已包含在 views 裡。Facebook（post_video_views_paid）與 YouTube（廣告流量來源，traffic_source_type = 1）有； IG 只有 Newsroom 有（media insights total_views − views，2026-12-04 起的快照才收集；Talks、Connected 為 NULL）； X 沒有付費拆分，為 NULL。YouTube、IG 的 0 代表沒有付費觀看。 |
+| `paid_watch_time_hours` | 推廣（付費）觀看時數，累計值，已包含在 watch_time_hours 裡。Facebook（總時長 − 自然時長，2026-12 起收集，2024–2025 歷史影片為 NULL） 與 YouTube（廣告流量來源的觀看時數）有；IG、X 為 NULL。 |
 | `engagements` | 互動數。YouTube = 讚 + 留言 + 分享；IG = Reels interactions + Shares；FB = 原生 engagements；X = 讚 + 回覆 + 轉推。 |
 | `impressions` | 曝光次數，只有 YouTube 有。 |
 | `ctr` | 縮圖點閱率，只有 YouTube 有。 |
@@ -236,7 +236,7 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 
 ### `${GCP_PROJECT}.news_dept_social.dept_accounts`
 
-新聞部單位 × 平台 × 原表對照。**新聞部（News Department）= Newsroom + Talks + Connected 三個單位。**  - 問「新聞部」的社群成效時，三個單位都要算；只有明確說 Newsroom（新聞台）時才篩 `dept_scope = 'newsroom'`。 - 各單位經營的平台：   - Newsroom：YouTube（TaiwanPlus News / TaiwanPlus Livestream / TaiwanPlus Explains）、Instagram、Facebook、X   - Talks：YouTube（Taiwan Talks）、Instagram   - Connected：YouTube（CONNECTED on TaiwanPlus）；Instagram 於 2026-07-04 停更，歷史資料保留，每日流量 2026-09-29 起暫停收集 - 單位、平台、原表的完整對照見 seed `dept_accounts`。
+新聞部單位 × 平台 × 原表對照。**新聞部（News Department）= Newsroom + Talks + Connected 三個單位。**
 
 | 欄位 | 說明 |
 |---|---|
@@ -250,7 +250,7 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 
 ### `${GCP_PROJECT}.news_dept_social.platform_metric_glossary`
 
-各平台指標對照表：統一指標名稱（canonical_metric）對應到各平台的原生欄位與平台上的名稱。 **影片觀看數，是「社群成效」的預設主指標。**  各平台的原生指標名稱與計算門檻不同，這裡統一叫 `video_views`：  | 平台 | 原生欄位 | 平台上的名稱 | 計算門檻 | |---|---|---|---| | YouTube | total_views | Views | **2026-08-27 起播放約 1 秒即計一次；之前約 30 秒**（舊標準約等於現在的 Engaged views） | | Instagram | Total Plays | Plays | 播放約 0.3～0.5 秒即計（取最新一天的累計快照） | | Facebook | video_views_3s | 3-second video views | 播放滿 3 秒，**目前四個平台中門檻最嚴格** | | X | total_video_views | Video views | 連續播放 2 秒 |  YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之前的舊 Views，作為**輔助參考**。**KPI 仍是 Views**。  解讀規則： 1. **不能跨平台比較優劣**。各平台的計算門檻不同、受眾結構也不同，絕對值不能直接比較。跨平台加總只能看整體量級。    - **FB 的數字最大，不是因為門檻低**（FB 的 3 秒其實比 IG、X、現在的 YouTube 都嚴格），而是因為 FB 的觀眾群以**菲律賓**最多，和菲律賓有關的新聞在 FB 表現最好。    - 實測：2026 年 Newsroom 在 FB 上，標題提到菲律賓的貼文平均觀看是其他貼文的 7.8 倍；這些貼文只占貼文數 1.7%，卻貢獻 FB 總觀看的 12%。 2. **要比較時，看同一平台自己的逐月趨勢**。 3. **YouTube 的 Views 於 2026-08-27 放寬門檻**。KPI 仍以 Views 為準，但期間跨過 8/27 時要說明影響：    - 實測 8/27 之前 Views 約為 Engaged views 的 1.1～1.3 倍，8/27 起變成 2.1～2.7 倍，所以 8/27 之後 Views 的成長有相當部分來自定義放寬。    - 同時列出 Engaged views 作為輔助參考，幫助判斷實際的觀看變化。 4. **數字都是累計值**，愈晚發布的影片累計天數愈少，最新月份天生偏低，不代表成效衰退。 5. 對照表也存在 seed `platform_metric_glossary`。
+各平台指標對照表：統一指標名稱（canonical_metric）對應到各平台的原生欄位與平台上的名稱。 **影片觀看數，是「社群成效」的預設主指標。**
 
 | 欄位 | 說明 |
 |---|---|
@@ -280,7 +280,7 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 | 指標 | 名稱 | 所屬表 | SQL | 說明 |
 |---|---|---|---|---|
 | `traffic_engaged_views` | 每日流量 Engaged views（YouTube） | `fct_daily_traffic` | `SUM(engaged_views)` | YouTube 每天的 Engaged views，輔助參考用（KPI 仍是 traffic_views）。 |
-| `traffic_paid_views` | 每日流量付費觀看 | `fct_daily_traffic` | `SUM(paid_views)` | 付費（廣告／推廣）觀看，已包含在 traffic_views 裡。**付費觀看（廣告／推廣）**：`paid_views`、`paid_watch_time_hours` 都**已包含在** `views`、`watch_time_hours` 裡，是其中的付費部分；付費佔比 = paid ÷ 總數。NULL = 該平台不提供（無資料），不是 0。  | 平台 | 每日流量 付費觀看次數 | 每日流量 付費觀看時數 | 影片層 | |---|---|---|---| | YouTube | 有（廣告流量來源） | 有 | 無 | | Facebook | 有（`page_video_views_paid`） | **無**（粉專層級沒有此指標） | 次數、時數都有（推廣觀看；時數 2026-12 起收集） | | Instagram | **2026-11-01 起**有（帳號洞察的 AD，即廣告／推廣） | **無**（官方 API 不提供） | 無 | | IG Stories、X | 無 | 無 | 無 |  IG 2026-11-01 前的 `paid_views` 是 NULL（當時沒有收集），那段期間 IG 的 views 只有自然觀看。 |
+| `traffic_paid_views` | 每日流量付費觀看 | `fct_daily_traffic` | `SUM(paid_views)` | 付費（廣告／推廣）觀看，已包含在 traffic_views 裡。**付費觀看（廣告／推廣）**：`paid_views`、`paid_watch_time_hours` 都**已包含在** `views`、`watch_time_hours` 裡，是其中的付費部分；付費佔比 = paid ÷ 總數。NULL = 該平台不提供（無資料），不是 0。 |
 | `traffic_paid_watch_time_hours` | 每日流量付費觀看時數 | `fct_daily_traffic` | `SUM(paid_watch_time_hours)` | 付費觀看時數，已包含在 traffic_watch_time_hours 裡。只有 YouTube 有，其他平台為 NULL（無資料）。 |
 | `traffic_story_views` | IG Stories 觀看數 | `fct_daily_traffic` | `SUM(IF(content_type = 'story', views, NULL))` | IG 影片類 Stories 的觀看，已包含在 traffic_views 裡。 |
 | `traffic_views` | 每日流量觀看數（總體成效 KPI） | `fct_daily_traffic` | `SUM(views)` | 兩層差異見 §1 |
@@ -366,7 +366,7 @@ ORDER BY 1, 2
 | X | engagements | likes + comments_replies + shares_retweets |  | 按讚 + 回覆 + 轉推 | false | 不用 total_actions（不含留言，會低估約 5%） |
 | YouTube | paid_views | paid_views | Advertising (traffic source) | 廣告流量來源的觀看（traffic_source_type = ADVERTISING） | false | 每日流量才有；已含在 video_views 裡 |
 | Facebook | paid_views | page_video_views_paid / video_views_3s_paid | 3-second video views from Boosted posts | 推廣（付費）的 3 秒觀看 | false | 每日流量與影片層都有；已含在 video_views 裡 |
-| Instagram | paid_views | views（media_product_type = AD） | Views from ads | 廣告／推廣觀看（帳號洞察的 AD 曝光面） | false | 每日流量 2026-11-01 起；已含在 video_views 裡（views = REEL + AD） |
+| Instagram | paid_views | views（media_product_type = AD） | Views from ads | 廣告／推廣觀看（帳號洞察的 AD 曝光面） | false | 每日流量 2026-11-01 起（views = REEL + AD）；影片層只有 Newsroom（total_views − views，2026-12-04 起）；都已含在 video_views 裡 |
 | X | paid_views |  |  | X 不提供付費觀看 | false |  |
 | YouTube | paid_watch_time_hours | paid_watch_hours | Watch time from advertising | 廣告流量來源的觀看時長（小時） | false | 每日流量才有；已含在 watch_time_hours 裡 |
 | Facebook | paid_watch_time_hours | hours_viewed_paid |  | 推廣觀看時長（小時）= 總時長 − 自然時長 | false | 只有影片層（2026-12 起收集）；粉專每日流量沒有此指標 |
