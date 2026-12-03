@@ -168,8 +168,21 @@ gcloud run jobs describe dbt-daily-checks --region=asia-east1 $P --format='value
 
 - **看什麼**：`region-asia-east1` 近 7 天（台北時間）**自動化**的 `total_bytes_billed`。SCRIPT 父 job 要排除，否則會重複計算。
   - **算進來**：服務帳號，以及所有 BQ 排程查詢。有些排程查詢掛在個人帳號下（joy.yang、cynthia.liu），所以用 `job_id` 的 `scheduled_query` 前綴來判斷。
-  - **不算**：人手動的查詢、CI（`dbt-ci`）、CD（`dbt-prod`、`dbt-deployer`）。開發日一天就 100+ GiB（一次 PR 的 CI 約 15–25 GiB，一次 CD 約 10–20 GiB），連續幾天開發就會誤報，而且那是自己知道的花費。第一版把這些都算進去，11/27 開發日就誤報了兩次。
-- **門檻**：450 GiB/7 天。依據是 2026-11-27 實測近 90 天各類別的 7 天用量：
+  - **不算**：人手動的查詢、CI（`dbt-ci`）、CD（`dbt-prod`、`dbt-deployer`），以及 chatbox 的開發／評估（`data-chatbox-ro` 的 job labels：`conversation-id` 是 `eval-*`、`probe-*`，或 `data-agent-id` 是 `news-dept-social-test`）。開發日一天就 100+ GiB（一次 PR 的 CI 約 15–25 GiB，一次 CD 約 10–20 GiB，一輪 chatbox 評估約 50 GiB），連續幾天開發就會誤報，而且那是自己知道的花費。第一版把 CI / CD 都算進去，11/27 開發日就誤報了兩次；12/03 又因 11/30–12/01 的 chatbox 評估（112 GiB）超標，所以也排除了。正式 agent 上使用者的真實對話照算（11/27–12/03 約 20 GiB）。
+- **門檻**：450 GiB/7 天。**2026-12-03 用限流後第一個完整週（11/27–12/03）實測校準**：
+
+  | 類別 | 實測一週 |
+  |---|---:|
+  | dbt-runner | 198 |
+  | yt-chain | 103 |
+  | youtube-shorts-fetcher | 32 |
+  | chatbox（使用者真實對話） | 20 |
+  | 其他（ingestion、排程查詢） | 9 |
+  | **合計** | **362** |
+
+  比 11/27 預估的 260 高（yt-chain、dbt-runner 都比預估多）。原訂「平常週的 1.7 倍」約 620，已經落在 11 月失控時每週 600–890 的範圍裡，等於抓不到失控，所以門檻維持 450（約實測的 1.25 倍）。之後如果自動化本來就變多（例如新增排程），再依實測調整。
+
+  以下是 2026-11-27 的原始估計（近 90 天各類別的 7 天用量），留作參考：
 
   | 類別 | 平常一週 | 偏多的一週 |
   |---|---:|---:|
@@ -182,7 +195,7 @@ gcloud run jobs describe dbt-daily-checks --region=asia-east1 $P --format='value
   | 每週 / 每月的 Cloud Run job（yt-weekly、yt-retention、news-classify） | ~0 | 0.5 |
   | **合計** | **~260** | **~510**（所有最大值同一週疊在一起，極少發生） |
 
-  11 月失控時，自動化每週 600–890 GiB，失控開始後約 2–3 天累積到門檻就會寄信。**2026-12-03 滿一週後要用實測值重新校準**，門檻改成實際平常週的約 1.7 倍。
+  11 月失控時，自動化每週 600–890 GiB，失控開始後約 2–3 天累積到門檻就會寄信。
 - **只在每日檢查跑**：由 `daily_checks.sh` 設 `DBT_COST_CHECK=true` 才會啟用。CI / CD 不跑，免得成本高的時候連修正都部署不上去。
 - **權限**：`dbt-runner` 多了專案層級的 `roles/bigquery.resourceViewer`（`jobs.listAll`），由 `setup_gcp.sh` 授予。
 - **調整**：門檻用 `--vars '{bq_7d_scan_limit_gib: 500}'` 調。`bq_scan_check_since` 是限流上線那天（2026-11-27），讓前 7 天不會被舊資料拖累，12/3 以後就沒有作用了。視窗不滿 7 天時門檻**不**縮小，第一版有縮小，第一天門檻只剩 71 GiB，所以誤報。
