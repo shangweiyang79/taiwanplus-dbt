@@ -12,6 +12,7 @@ select
   -- 不用 total_actions（= likes + shares，不含留言，會低估約 5%），
   -- 自行加總三項，與 YouTube / Facebook 的互動定義一致
   likes + comments_replies + shares_retweets      as engagements,
+  cast(null as int64)                             as paid_engagements,
   cast(null as int64)                             as impressions,
   cast(null as float64)                           as ctr,
   content                                         as platform_title,

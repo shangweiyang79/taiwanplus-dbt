@@ -1,6 +1,6 @@
 # TaiwanPlus 新聞部社群成效：AI 查詢說明
 
-> 由 `taiwanplus_dbt/scripts/build_ai_context.py` 自動產生（2026-12-03），**不要手改**。
+> 由 `taiwanplus_dbt/scripts/build_ai_context.py` 自動產生（2026-12-11），**不要手改**。
 > 定義的來源是 dbt 專案：`models/docs/_definitions.md`、`models/marts/_marts.yml`、`seeds/`。
 > 資料庫是 BigQuery（專案 `${GCP_PROJECT}`，查詢時代換成實際的專案 ID；位置 asia-east1），SQL 一律用 GoogleSQL。
 
@@ -223,7 +223,8 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 | `watch_time_hours` | 觀看時長（小時）。X 不提供，為 NULL。 |
 | `paid_views` | 推廣（付費）觀看，累計值，已包含在 views 裡。Facebook（post_video_views_paid）與 YouTube（廣告流量來源，traffic_source_type = 1）有； IG 只有 Newsroom 有（media insights total_views − views，2026-12-04 起的快照才收集；Talks、Connected 為 NULL）； X 沒有付費拆分，為 NULL。YouTube、IG 的 0 代表沒有付費觀看。 |
 | `paid_watch_time_hours` | 推廣（付費）觀看時數，累計值，已包含在 watch_time_hours 裡。Facebook（總時長 − 自然時長，2026-12 起收集，2024–2025 歷史影片為 NULL） 與 YouTube（廣告流量來源的觀看時數）有；IG、X 為 NULL。 |
-| `engagements` | 互動數。YouTube = 讚 + 留言 + 分享；IG = Reels interactions + Shares；FB = 原生 engagements；X = 讚 + 回覆 + 轉推。 |
+| `engagements` | 互動數。YouTube = 讚 + 留言 + 分享；IG = Reels interactions + Shares（Newsroom 2026-12-12 起的快照再加付費讚 + 付費留言）； FB = 原生 engagements；X = 讚 + 回覆 + 轉推。 |
+| `paid_engagements` | 付費（廣告／推廣）互動，累計值，已包含在 engagements 裡。只有 IG Newsroom 有：付費讚 + 付費留言 （media insights total_likes − likes、total_comments − comments），2026-12-12 起的快照才有值，之前為 NULL。 IG 的分享、收藏沒有含廣告的版本，所以付費互動只有讚和留言。其他平台為 NULL（FB 原生 engagements 含推廣互動，但無法拆分）。 |
 | `impressions` | 曝光次數，只有 YouTube 有。 |
 | `ctr` | 縮圖點閱率，只有 YouTube 有。 |
 | `orientation` | 平台自己的影片形式（shorts / reels / video）。X 的 'video' 代表「無此資訊」，不代表橫式。 |
@@ -361,7 +362,7 @@ ORDER BY 1, 2
 | Facebook | watch_time_hours | hours_viewed |  | 觀看時長（小時） | false |  |
 | X | watch_time_hours |  |  | X 不提供觀看時長 | false |  |
 | YouTube | engagements | total_likes + total_comments + total_shares |  | 按讚 + 留言 + 分享 | false |  |
-| Instagram | engagements | Reels interactions + Shares |  | Reels 互動 + 分享 | false |  |
+| Instagram | engagements | Reels interactions + Shares |  | Reels 互動 + 分享 | false | Newsroom 影片層 2026-12-12 起再加付費讚 + 付費留言（paid_engagements 另列） |
 | Facebook | engagements | engagements | Engagements | FB 原生互動數（心情 + 留言 + 分享） | false |  |
 | X | engagements | likes + comments_replies + shares_retweets |  | 按讚 + 回覆 + 轉推 | false | 不用 total_actions（不含留言，會低估約 5%） |
 | YouTube | paid_views | paid_views | Advertising (traffic source) | 廣告流量來源的觀看（traffic_source_type = ADVERTISING） | false | 每日流量才有；已含在 video_views 裡 |
@@ -372,6 +373,10 @@ ORDER BY 1, 2
 | Facebook | paid_watch_time_hours | hours_viewed_paid |  | 推廣觀看時長（小時）= 總時長 − 自然時長 | false | 只有影片層（2026-12 起收集）；粉專每日流量沒有此指標 |
 | Instagram | paid_watch_time_hours |  |  | IG 官方 API 不提供付費觀看時長 | false |  |
 | X | paid_watch_time_hours |  |  | X 不提供付費觀看時長 | false |  |
+| YouTube | paid_engagements |  |  | 影片層沒有付費互動的拆分 | false |  |
+| Facebook | paid_engagements |  |  | 原生 engagements 含推廣帶來的互動，但沒有付費拆分 | false |  |
+| Instagram | paid_engagements | Paid Likes + Paid Comments |  | 付費讚 + 付費留言（total_likes − likes、total_comments − comments） | false | 只有 Newsroom 影片層，2026-12-12 起的快照；已含在 engagements 裡；分享、收藏沒有付費版本 |
+| X | paid_engagements |  |  | X 不提供付費互動 | false |  |
 
 ### youtube_channels（YouTube 頻道 × 單位）
 

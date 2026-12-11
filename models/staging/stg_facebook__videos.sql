@@ -42,6 +42,8 @@ select
   video_views_3s_paid                             as paid_views,
   hours_viewed_paid                               as paid_watch_time_hours,
   engagements,
+  -- FB 原生 engagements 本來就含推廣帶來的互動，但沒有付費拆分
+  cast(null as int64)                             as paid_engagements,
   cast(null as int64)                             as impressions,
   cast(null as float64)                           as ctr,
   title                                           as platform_title,

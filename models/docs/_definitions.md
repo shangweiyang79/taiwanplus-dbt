@@ -89,6 +89,8 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 | IG Stories、X | 無 | 無 | 無 |
 
 IG 2026-11-01 前的 `paid_views` 是 NULL（當時沒有收集），那段期間 IG 的 views 只有自然觀看。
+
+**付費互動**（`paid_engagements`，只在影片層 `fct_social_post_performance`）：比照 views，**已包含在** `engagements` 裡。只有 IG Newsroom 有，內容是付費讚 + 付費留言，2026-12-12 起的快照才有值。IG 的分享、收藏沒有含廣告的版本。其他平台為 NULL：FB 原生 engagements 本來就含推廣帶來的互動，但沒辦法拆出來。
 {% enddocs %}
 
 

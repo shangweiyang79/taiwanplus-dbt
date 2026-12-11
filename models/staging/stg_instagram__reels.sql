@@ -8,6 +8,10 @@
 -- 付費：`Total Plays` 是 media insights 的 views（只算自然觀看）。News 的 VM 腳本 2026-12-03 起另收
 -- total_views（含廣告），存成 `Paid Plays` = total_views − views。views 依跨平台慣例含付費
 -- （= Total Plays + Paid Plays），paid_views 另列。Talks / Connected 沒有這欄，paid_views 為 NULL。
+-- 互動數同樣含付費（2026-12-11 使用者決定，比照 views）：likes / comments 只算自然，VM 腳本另收
+-- `Paid Likes` = total_likes − likes、`Paid Comments` = total_comments − comments（2026-12-12 起的快照才有值）。
+-- engagements 加上這兩項，paid_engagements = 兩者相加另列。分享、收藏沒有含廣告的版本，付費互動只有讚和留言。
+-- 2026-12-12 之前的快照這兩欄是 NULL → paid_engagements 為 NULL、engagements 維持只有自然。
 
 {%- set accounts = [
     {'table': 'News',      'dept_scope': 'newsroom',  'has_caption': true,  'has_paid': true},
@@ -36,7 +40,14 @@ with
     {%- endif %}
     -- IG 沒有付費觀看時數
     cast(null as float64)                           as paid_watch_time_hours,
+    {%- if a.has_paid %}
+    `Reels interactions` + `Shares`
+      + coalesce(`Paid Likes`, 0) + coalesce(`Paid Comments`, 0)   as engagements,
+    `Paid Likes` + `Paid Comments`                  as paid_engagements,
+    {%- else %}
     `Reels interactions` + `Shares`                 as engagements,
+    cast(null as int64)                             as paid_engagements,
+    {%- endif %}
     cast(null as int64)                             as impressions,
     cast(null as float64)                           as ctr,
     cast(null as string)                            as platform_title,

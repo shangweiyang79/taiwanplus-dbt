@@ -9,7 +9,7 @@ Instagram,watch_time_hours,View total time_hrs,View total time,觀看時長（�
 Facebook,watch_time_hours,hours_viewed,,觀看時長（小時）,false,
 X,watch_time_hours,,,X 不提供觀看時長,false,
 YouTube,engagements,total_likes + total_comments + total_shares,,按讚 + 留言 + 分享,false,
-Instagram,engagements,Reels interactions + Shares,,Reels 互動 + 分享,false,
+Instagram,engagements,Reels interactions + Shares,,Reels 互動 + 分享,false,Newsroom 影片層 2026-12-12 起再加付費讚 + 付費留言（paid_engagements 另列）
 Facebook,engagements,engagements,Engagements,FB 原生互動數（心情 + 留言 + 分享）,false,
 X,engagements,likes + comments_replies + shares_retweets,,按讚 + 回覆 + 轉推,false,不用 total_actions（不含留言，會低估約 5%）
 YouTube,paid_views,paid_views,Advertising (traffic source),廣告流量來源的觀看（traffic_source_type = ADVERTISING）,false,每日流量才有；已含在 video_views 裡
@@ -20,3 +20,7 @@ YouTube,paid_watch_time_hours,paid_watch_hours,Watch time from advertising,廣�
 Facebook,paid_watch_time_hours,hours_viewed_paid,,推廣觀看時長（小時）= 總時長 − 自然時長,false,只有影片層（2026-12 起收集）；粉專每日流量沒有此指標
 Instagram,paid_watch_time_hours,,,IG 官方 API 不提供付費觀看時長,false,
 X,paid_watch_time_hours,,,X 不提供付費觀看時長,false,
+YouTube,paid_engagements,,,影片層沒有付費互動的拆分,false,
+Facebook,paid_engagements,,,原生 engagements 含推廣帶來的互動，但沒有付費拆分,false,
+Instagram,paid_engagements,Paid Likes + Paid Comments,,付費讚 + 付費留言（total_likes − likes、total_comments − comments）,false,只有 Newsroom 影片層，2026-12-12 起的快照；已含在 engagements 裡；分享、收藏沒有付費版本
+X,paid_engagements,,,X 不提供付費互動,false,

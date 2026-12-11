@@ -18,6 +18,8 @@ select
   y.paid_views,
   y.paid_watch_time_hours,
   y.total_likes + y.total_comments + y.total_shares   as engagements,
+  -- 影片層沒有付費互動的拆分（只有 IG 有）
+  cast(null as int64)                                 as paid_engagements,
   y.total_impressions                                 as impressions,
   y.total_ctr                                         as ctr,
   y.video_title                                       as platform_title,
