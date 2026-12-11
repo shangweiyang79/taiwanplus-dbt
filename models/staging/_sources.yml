@@ -202,6 +202,17 @@ sources:
           已停更所以不檢查 freshness。沒有 caption / thumbnail_url 欄位。
         config:
           freshness: null
+      - name: ig_reel_engagement_backfill
+        description: >
+          一次性回補的 IG reel 自然讚／留言／分享（API 當下的累計值，2026-12-11 抓）。
+          只給「最新快照沒有 likes 欄」的舊 reel 用（News 2026-08-12 才開始收讚、留言）；不是快照表，不能算每日增量。
+          shares 會被 IG 截掉（發布超過約 2 年的 reel 只算最近 2 年內的分享），dbt 取它和快照最大值兩者較大的那個。
+          來源：news/IG/backfill_reel_engagement.py。
+        config:
+          freshness: null
+        columns:
+          - name: shortcode
+            data_tests: [not_null, unique]
 
   - name: facebook
     database: "{{ target.database }}"

@@ -223,7 +223,7 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 | `watch_time_hours` | 觀看時長（小時）。X 不提供，為 NULL。 |
 | `paid_views` | 推廣（付費）觀看，累計值，已包含在 views 裡。Facebook（post_video_views_paid）與 YouTube（廣告流量來源，traffic_source_type = 1）有； IG 只有 Newsroom 有（media insights total_views − views，2026-12-04 起的快照才收集；Talks、Connected 為 NULL）； X 沒有付費拆分，為 NULL。YouTube、IG 的 0 代表沒有付費觀看。 |
 | `paid_watch_time_hours` | 推廣（付費）觀看時數，累計值，已包含在 watch_time_hours 裡。Facebook（總時長 − 自然時長，2026-12 起收集，2024–2025 歷史影片為 NULL） 與 YouTube（廣告流量來源的觀看時數）有；IG、X 為 NULL。 |
-| `engagements` | 互動數。YouTube = 讚 + 留言 + 分享；IG = Reels interactions + Shares（Newsroom 2026-12-12 起的快照再加付費讚 + 付費留言）； FB = 原生 engagements；X = 讚 + 回覆 + 轉推。 |
+| `engagements` | 互動數。YouTube = 讚 + 留言 + 分享；FB = 原生 engagements；X = 讚 + 回覆 + 轉推。 IG Newsroom = 讚 + 留言 + 分享（2026-12-11 起；分享取歷次快照最大值，因為 IG 會截掉超過約 2 年的分享； 2026-12-12 起的快照再加付費讚 + 付費留言）。IG Talks / Connected 仍是 Reels interactions + Shares （Reels interactions 已含分享、收藏、轉發，分享會重複算，數字偏高）。 |
 | `paid_engagements` | 付費（廣告／推廣）互動，累計值，已包含在 engagements 裡。只有 IG Newsroom 有：付費讚 + 付費留言 （media insights total_likes − likes、total_comments − comments），2026-12-12 起的快照才有值，之前為 NULL。 IG 的分享、收藏沒有含廣告的版本，所以付費互動只有讚和留言。其他平台為 NULL（FB 原生 engagements 含推廣互動，但無法拆分）。 |
 | `impressions` | 曝光次數，只有 YouTube 有。 |
 | `ctr` | 縮圖點閱率，只有 YouTube 有。 |
@@ -362,7 +362,7 @@ ORDER BY 1, 2
 | Facebook | watch_time_hours | hours_viewed |  | 觀看時長（小時） | false |  |
 | X | watch_time_hours |  |  | X 不提供觀看時長 | false |  |
 | YouTube | engagements | total_likes + total_comments + total_shares |  | 按讚 + 留言 + 分享 | false |  |
-| Instagram | engagements | Reels interactions + Shares |  | Reels 互動 + 分享 | false | Newsroom 影片層 2026-12-12 起再加付費讚 + 付費留言（paid_engagements 另列） |
+| Instagram | engagements | likes + comments + Shares |  | 按讚 + 留言 + 分享 | false | Newsroom：分享取歷次快照最大值（IG 會截掉超過約 2 年的分享），舊 reel 的讚、留言來自一次性回補；2026-12-12 起再加付費讚 + 付費留言。Talks / Connected 仍是 Reels interactions + Shares（分享重複算，偏高） |
 | Facebook | engagements | engagements | Engagements | FB 原生互動數（心情 + 留言 + 分享） | false |  |
 | X | engagements | likes + comments_replies + shares_retweets |  | 按讚 + 回覆 + 轉推 | false | 不用 total_actions（不含留言，會低估約 5%） |
 | YouTube | paid_views | paid_views | Advertising (traffic source) | 廣告流量來源的觀看（traffic_source_type = ADVERTISING） | false | 每日流量才有；已含在 video_views 裡 |
