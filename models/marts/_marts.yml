@@ -121,7 +121,15 @@ models:
           與 YouTube（廣告流量來源的觀看時數）有；IG、X 為 NULL。
 
       - name: engagements
-        description: 互動數。YouTube = 讚 + 留言 + 分享；IG = Reels interactions + Shares；FB = 原生 engagements；X = 讚 + 回覆 + 轉推。
+        description: >
+          互動數。YouTube = 讚 + 留言 + 分享；IG = Reels interactions + Shares（Newsroom 2026-12-12 起的快照再加付費讚 + 付費留言）；
+          FB = 原生 engagements；X = 讚 + 回覆 + 轉推。
+
+      - name: paid_engagements
+        description: >
+          付費（廣告／推廣）互動，累計值，已包含在 engagements 裡。只有 IG Newsroom 有：付費讚 + 付費留言
+          （media insights total_likes − likes、total_comments − comments），2026-12-12 起的快照才有值，之前為 NULL。
+          IG 的分享、收藏沒有含廣告的版本，所以付費互動只有讚和留言。其他平台為 NULL（FB 原生 engagements 含推廣互動，但無法拆分）。
 
       - name: impressions
         description: 曝光次數，只有 YouTube 有。
