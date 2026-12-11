@@ -122,8 +122,10 @@ models:
 
       - name: engagements
         description: >
-          互動數。YouTube = 讚 + 留言 + 分享；IG = Reels interactions + Shares（Newsroom 2026-12-12 起的快照再加付費讚 + 付費留言）；
-          FB = 原生 engagements；X = 讚 + 回覆 + 轉推。
+          互動數。YouTube = 讚 + 留言 + 分享；FB = 原生 engagements；X = 讚 + 回覆 + 轉推。
+          IG Newsroom = 讚 + 留言 + 分享（2026-12-11 起；分享取歷次快照最大值，因為 IG 會截掉超過約 2 年的分享；
+          2026-12-12 起的快照再加付費讚 + 付費留言）。IG Talks / Connected 仍是 Reels interactions + Shares
+          （Reels interactions 已含分享、收藏、轉發，分享會重複算，數字偏高）。
 
       - name: paid_engagements
         description: >
