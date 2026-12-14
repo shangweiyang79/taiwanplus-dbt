@@ -517,6 +517,42 @@ models:
       - name: fetched_at
         description: 這個數字的抓取時間（同一區間每天重抓，取最新）。
 
+  - name: fct_ig_news_reel_retention
+    description: >
+      一列 = 一支 Newsroom IG reel 的長度與平均觀看比例（留存）。問「IG reel 平均看了幾成」「完播率」「影片長度跟觀看比例的關係」時用這張。
+      avg_watch_ratio = 平均觀看秒數 ÷ 影片長度，是每支 reel 的比率，不能 SUM；多支 reel 要比較就看中位數，
+      或用 SUM(watch_time) ÷ SUM(views × duration) 自己加權，不要把比率直接平均。
+      平均觀看秒數只算自然觀看（IG 沒有付費觀看的時長），重播也算在內，所以比例可能超過 1。
+      只含 Newsroom；長度只有量到的 reel 才有（約 99%），其餘 duration_sec 為 NULL。
+    config:
+      meta:
+        additivity: non_additive
+    columns:
+      - name: join_key
+        description: permalink /reel/{shortcode} 的 shortcode。
+        data_tests: [unique, not_null]
+      - name: link
+        description: reel 網址。
+      - name: published_date
+        description: 發布日（UTC，同快照表的 release_date）。
+      - name: duration_sec
+        description: 影片長度（秒），讀 MP4 檔頭；量不到的為 NULL。
+      - name: avg_watch_time_sec
+        description: 平均觀看秒數（media insights ig_reels_avg_watch_time，只算自然觀看，含重播）。
+      - name: avg_watch_ratio
+        description: avg_watch_time_sec ÷ duration_sec（小數，0.45 = 平均看了 45%）。重播會讓它超過 1。不可 SUM 或直接平均。
+        config:
+          meta:
+            additivity: non_additive
+      - name: organic_views
+        description: 自然觀看數（快照表 Total Plays，不含付費），跟 avg_watch_time_sec 同一個母體。
+      - name: watch_time_hours
+        description: 總觀看時數（自然觀看，含重播）。
+      - name: skip_rate
+        description: 前 3 秒內滑走的比例（IG reels_skip_rate，百分比數字，例如 35.2 = 35.2%）。
+      - name: snapshot_date
+        description: 取用的最新快照日期。
+
 saved_queries:
   - name: news_dept_social_performance
     label: 新聞部社群成效
