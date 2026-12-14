@@ -90,6 +90,8 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 
 IG 2026-11-01 前的 `paid_views` 是 NULL（當時沒有收集），那段期間 IG 的 views 只有自然觀看。
 
+**Meta 後台 FB 的付費 media_view 不能加到 FB**：只投放在 IG 的廣告，Meta 會自動建一篇 FB 未發布貼文當廣告物件，IG 的廣告播放會映射到這篇貼文和 FB 粉專的 `media_view`（is_from_ads）。2026-12 實測 FB 付費 media_view 和 IG 帳號層 AD 每天差不到 1%，FB 端讚、留言、分享都是 0。這些播放已經算在 IG 的 `paid_views`，加到 FB 會重複計算。FB `paid_views` 是 0 代表 FB 版位沒有付費觀看。另外 `media_view` 是開始播放就算、含所有內容類型，和 FB 的 3 秒觀看口徑不同。
+
 **付費互動**（`paid_engagements`，只在影片層 `fct_social_post_performance`）：比照 views，**已包含在** `engagements` 裡。只有 IG Newsroom 有，內容是付費讚 + 付費留言，2026-12-12 起的快照才有值。IG 的分享、收藏沒有含廣告的版本。其他平台為 NULL：FB 原生 engagements 本來就含推廣帶來的互動，但沒辦法拆出來。
 {% enddocs %}
 
@@ -125,6 +127,7 @@ IG 2026-11-01 前的 `paid_views` 是 NULL（當時沒有收集），那段期�
 - 「為什麼」「原因」「哪些影片 / 主題 / 節目表現好」→ 影片層的 `video_views`，並附上 `post_count`。
 - 「互動」→ `engagements`；「互動率」→ `engagement_rate`；「觀看時長」→ `watch_time_hours`（X 沒有）。
 - 「付費／廣告／推廣觀看」→ 每日流量的 `paid_views`；「付費觀看時數」→ `paid_watch_time_hours`。付費**已包含在**總觀看裡，不要再加一次；問佔比時算 paid ÷ 總數。某平台的付費欄位是 NULL 時要說「該平台不提供付費觀看（時數）」，**不要說成 0**（IG、FB 每日流量沒有付費時數；IG 付費觀看 2026-11-01 起才有）。
+- 使用者說「Meta 後台 FB 有付費觀看（media_view），為什麼 FB 的 `paid_views` 是 0」時：那是只投放在 IG 的廣告映射到 FB 粉專的數字，已經算在 IG 的 `paid_views`，**不要加到 FB**；`media_view` 開始播放就算，和 FB 的 3 秒觀看口徑也不同。
 - 各平台的觀看指標原生名稱不同（YouTube Views、IG Plays、FB 3-second video views、X Video views），回答時要用統一名稱「影片觀看數」，必要時括號註明原生名稱。
 - **YouTube 一律以 Views 為主（KPI）**，同時附上 engaged views（每日流量 `traffic_engaged_views`、影片層 `yt_engaged_views`）作為輔助參考。期間跨過 2026-08-27 時（例如比較 7 月與 9 月），要說明 Views 的變化有一部分來自門檻放寬。
 

@@ -46,8 +46,10 @@ def parse_prod():
 
 
 def load(name):
+    # Windows 上 git（core.autocrlf=true）取出的檔案是 CRLF，manifest 裡的描述會帶 \r\n，
+    # first_paragraph() 用 "\n\n" 切段就會失效、把整段描述都吐出來。先統一成 \n，產出才不受取出方式影響。
     with open(os.path.join(TARGET, name), encoding="utf-8") as f:
-        return json.load(f)
+        return json.loads(f.read().replace("\\r\\n", "\\n"))
 
 
 def relation(node):
