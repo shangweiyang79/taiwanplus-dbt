@@ -90,7 +90,7 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 
 IG 2026-11-01 前的 `paid_views` 是 NULL（當時沒有收集），那段期間 IG 的 views 只有自然觀看。
 
-**Meta 後台 FB 的付費 media_view 不能加到 FB**：只投放在 IG 的廣告，Meta 會自動建一篇 FB 未發布貼文當廣告物件，IG 的廣告播放會映射到這篇貼文和 FB 粉專的 `media_view`（is_from_ads）。2026-12 實測 FB 付費 media_view 和 IG 帳號層 AD 每天差不到 1%，FB 端讚、留言、分享都是 0。這些播放已經算在 IG 的 `paid_views`，加到 FB 會重複計算。FB `paid_views` 是 0 代表 FB 版位沒有付費觀看。另外 `media_view` 是開始播放就算、含所有內容類型，和 FB 的 3 秒觀看口徑不同。
+**Meta 後台 FB 的付費 media_view 不能加到 FB**：可能是只投放在 IG 的廣告映射過來的，已算在 IG 的 `paid_views`；`media_view` 開始播放就算，和 FB 的 3 秒觀看口徑也不同。
 
 **付費互動**（`paid_engagements`，只在影片層 `fct_social_post_performance`）：比照 views，**已包含在** `engagements` 裡。只有 IG Newsroom 有，內容是付費讚 + 付費留言，2026-12-12 起的快照才有值。IG 的分享、收藏沒有含廣告的版本。其他平台為 NULL：FB 原生 engagements 本來就含推廣帶來的互動，但沒辦法拆出來。
 {% enddocs %}
