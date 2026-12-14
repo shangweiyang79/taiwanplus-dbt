@@ -213,6 +213,18 @@ sources:
         columns:
           - name: shortcode
             data_tests: [not_null, unique]
+      - name: ig_news_media_duration
+        description: >
+          Newsroom IG reel 的影片長度，一列一支 reel（長度不會變，每支只量一次）。
+          IG Graph API 沒有 duration 欄位，改讀 media_url（MP4）的 mvhd 檔頭；
+          status = ok / no_media_url（API 不給影片檔）/ probe_failed（會自動重試）/ manual（從 Business Suite 匯出檔手動補）。
+          VM instagram-etl-vm 每天 UTC 02:30 跑 GCP_VM/ig_media_duration.py，只量新 reel。
+        # checked_at 是量測時間，只有新 reel 才會更新，所以不設 freshness
+        config:
+          freshness: null
+        columns:
+          - name: media_id
+            data_tests: [not_null, unique]
 
   - name: facebook
     database: "{{ target.database }}"

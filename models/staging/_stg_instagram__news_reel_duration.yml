@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: stg_instagram__news_reel_duration
+    description: >
+      一列 = 一支 Newsroom IG reel 的影片長度（秒）。只含量到長度的 reel。
+      IG Graph API 沒有影片長度欄位，長度是讀 media_url 的 MP4 檔頭算出來的
+      （2026-12-14 跟 Business Suite 匯出檔比對，誤差 < 0.6 秒，匯出檔四捨五入到整秒）。
+    columns:
+      - name: join_key
+        description: permalink /reel/{shortcode} 的 shortcode，跟 stg_instagram__reels.join_key 對應。
+        data_tests: [unique, not_null]
+      - name: duration_sec
+        description: 影片長度（秒，小數三位）。
+        data_tests: [not_null]
+      - name: duration_status
+        description: ok（讀 MP4 檔頭）/ manual（從 Business Suite 匯出檔手動補）。
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ok', 'manual']
