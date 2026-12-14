@@ -1,6 +1,6 @@
 # TaiwanPlus 新聞部社群成效：AI 查詢說明
 
-> 由 `taiwanplus_dbt/scripts/build_ai_context.py` 自動產生（2026-12-11），**不要手改**。
+> 由 `taiwanplus_dbt/scripts/build_ai_context.py` 自動產生（2026-12-14），**不要手改**。
 > 定義的來源是 dbt 專案：`models/docs/_definitions.md`、`models/marts/_marts.yml`、`seeds/`。
 > 資料庫是 BigQuery（專案 `${GCP_PROJECT}`，查詢時代換成實際的專案 ID；位置 asia-east1），SQL 一律用 GoogleSQL。
 
@@ -85,6 +85,7 @@ YouTube 另有 `engaged_views`（Engaged views），計算方式接近 8/27 之�
 - 「為什麼」「原因」「哪些影片 / 主題 / 節目表現好」→ 影片層的 `video_views`，並附上 `post_count`。
 - 「互動」→ `engagements`；「互動率」→ `engagement_rate`；「觀看時長」→ `watch_time_hours`（X 沒有）。
 - 「付費／廣告／推廣觀看」→ 每日流量的 `paid_views`；「付費觀看時數」→ `paid_watch_time_hours`。付費**已包含在**總觀看裡，不要再加一次；問佔比時算 paid ÷ 總數。某平台的付費欄位是 NULL 時要說「該平台不提供付費觀看（時數）」，**不要說成 0**（IG、FB 每日流量沒有付費時數；IG 付費觀看 2026-11-01 起才有）。
+- 使用者說「Meta 後台 FB 有付費觀看（media_view），為什麼 FB 的 `paid_views` 是 0」時：那是只投放在 IG 的廣告映射到 FB 粉專的數字，已經算在 IG 的 `paid_views`，**不要加到 FB**；`media_view` 開始播放就算，和 FB 的 3 秒觀看口徑也不同。
 - 各平台的觀看指標原生名稱不同（YouTube Views、IG Plays、FB 3-second video views、X Video views），回答時要用統一名稱「影片觀看數」，必要時括號註明原生名稱。
 - **YouTube 一律以 Views 為主（KPI）**，同時附上 engaged views（每日流量 `traffic_engaged_views`、影片層 `yt_engaged_views`）作為輔助參考。期間跨過 2026-08-27 時（例如比較 7 月與 9 月），要說明 Views 的變化有一部分來自門檻放寬。
 
@@ -366,7 +367,7 @@ ORDER BY 1, 2
 | Facebook | engagements | engagements | Engagements | FB 原生互動數（心情 + 留言 + 分享） | false |  |
 | X | engagements | likes + comments_replies + shares_retweets |  | 按讚 + 回覆 + 轉推 | false | 不用 total_actions（不含留言，會低估約 5%） |
 | YouTube | paid_views | paid_views | Advertising (traffic source) | 廣告流量來源的觀看（traffic_source_type = ADVERTISING） | false | 每日流量才有；已含在 video_views 裡 |
-| Facebook | paid_views | page_video_views_paid / video_views_3s_paid | 3-second video views from Boosted posts | 推廣（付費）的 3 秒觀看 | false | 每日流量與影片層都有；已含在 video_views 裡 |
+| Facebook | paid_views | page_video_views_paid / video_views_3s_paid | 3-second video views from Boosted posts | 推廣（付費）的 3 秒觀看 | false | 每日流量與影片層都有；已含在 video_views 裡。Meta 後台 FB 的付費 media_view 可能是只投放在 IG 的廣告映射過來的（已算在 IG），不要加到 FB |
 | Instagram | paid_views | views（media_product_type = AD） | Views from ads | 廣告／推廣觀看（帳號洞察的 AD 曝光面） | false | 每日流量 2026-11-01 起（views = REEL + AD）；影片層只有 Newsroom（total_views − views，2026-12-04 起）；都已含在 video_views 裡 |
 | X | paid_views |  |  | X 不提供付費觀看 | false |  |
 | YouTube | paid_watch_time_hours | paid_watch_hours | Watch time from advertising | 廣告流量來源的觀看時長（小時） | false | 每日流量才有；已含在 watch_time_hours 裡 |
