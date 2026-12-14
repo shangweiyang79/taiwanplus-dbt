@@ -4,7 +4,7 @@
 #     1. 判斷要不要重建（限流）：有新報表日就馬上重建；只是舊日期被修正，距上次重建滿 20 小時才重建
 #        （owner transfer 每天會重寫舊 partition 十幾次，2026-11 每次都全量重建＋跑 dbt 檢查，BQ 一個月 2.7 TiB）
 #     2. MERGE daily_detailed_summary
-#     3. 同時重建 video_news_livestream、video_news_broad
+#     3. 重建 video_news_broad，再從它取出 video_news_livestream（newsroom 子集，要等 broad 建完）
 #     4. 跑 dbt 每日檢查（Cloud Run Job dbt-daily-checks），等它跑完
 #   任何一步失敗 → workflow 執行失敗 → Cloud Monitoring 寄信。
 #
@@ -102,32 +102,26 @@ main:
               - throttle:
                   return: '${"skipped: correction only, last refresh " + string(hours_since_refresh) + "h ago"}'
 
-    # 2. 先 MERGE 每日彙總，再同時重建兩張影片表
+    # 2. 先 MERGE 每日彙總，再重建兩張影片表。
+    #    livestream 是從 broad 取 newsroom 子集（2026-12 起，不再自己讀 owner 表），所以要等 broad 建完
     - refresh_daily_summary:
         call: bq_call
         args:
           project: ${project}
           location: ${location}
           procedure: refresh_daily_detailed_summary
-    - refresh_video_tables:
-        parallel:
-          branches:
-            - livestream:
-                steps:
-                  - call_livestream:
-                      call: bq_call
-                      args:
-                        project: ${project}
-                        location: ${location}
-                        procedure: refresh_video_news_livestream
-            - broad:
-                steps:
-                  - call_broad:
-                      call: bq_call
-                      args:
-                        project: ${project}
-                        location: ${location}
-                        procedure: refresh_video_news_broad
+    - refresh_broad:
+        call: bq_call
+        args:
+          project: ${project}
+          location: ${location}
+          procedure: refresh_video_news_broad
+    - refresh_livestream:
+        call: bq_call
+        args:
+          project: ${project}
+          location: ${location}
+          procedure: refresh_video_news_livestream
 
     # 4. 衍生表更新完才跑 dbt 檢查；connector 會等 job 執行結束，
     #    回傳的是 long-running operation，Execution 在 response 底下。
