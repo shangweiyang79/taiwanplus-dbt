@@ -42,7 +42,7 @@ flowchart LR
     Q -->|否| END["結束"]
     Q -->|是| T{"新報表日？或距上次<br/>重建 ≥ 20 小時?"}
     T -->|否：只是舊日期被修正| END
-    T -->|是| S1["daily_detailed_summary<br/>MERGE"] --> S2["video_news_livestream<br/>video_news_broad<br/>同時重建"] --> DBT["dbt-daily-checks"]
+    T -->|是| S1["daily_detailed_summary<br/>MERGE"] --> S2["video_news_broad<br/>重建"] --> S3["video_news_livestream<br/>從 broad 取 newsroom"] --> DBT["dbt-daily-checks"]
     WF -->|執行失敗| MON["Cloud Monitoring 寄信"]
 ```
 
@@ -52,7 +52,11 @@ flowchart LR
     - **為什麼逐日比對，不只比 MAX**：YouTube 會亂序送。2026-11-27 的 11/23 比 11/24 晚了快一天才到，第一版只比 MAX，把它當成「修正」，延後到 20 小時後才重建，衍生表缺了 11/23 一個早上。當時的 test 也只比 MAX，所以沒抓到；現在兩邊都改成逐日比對。
   - **只是舊日期被修正** → 距上次重建滿 20 小時才重建。平常隔天的新報表日重建就會順便帶進修正（video 表整張重建，daily summary MERGE 最近 14 天）。
   - 預估每天重建 1–1.3 次。判斷用的查詢約 50 KB。想立刻帶入修正，就手動跑 `--data='{"force": true}'`。
-- **SQL** 在 [`sql/`](sql/)，部署成 `youtube_channel_summary` 裡的 stored procedure（`refresh_*`），內容與原排程查詢逐字相同（只拿掉寫死的專案 ID）。需要時可手動重跑：`CALL youtube_channel_summary.refresh_video_news_broad();`
+- **SQL** 在 [`sql/`](sql/)，部署成 `youtube_channel_summary` 裡的 stored procedure（`refresh_*`），起點是原排程查詢（拿掉寫死的專案 ID），之後的改動寫在各檔的註解。需要時可手動重跑：`CALL youtube_channel_summary.refresh_video_news_broad();`（之後要再 `CALL ...refresh_video_news_livestream();`，它是從 broad 取的）
+- **掃描量（2026-12-14 調整）**：每次重建原本約 8.4 GiB，現在約 1.3 GiB。兩個原因：
+  - `video_metadata_a4` 原本用 `_PARTITIONDATE = (SELECT MAX(...))` 過濾，**子查詢不會剪枝**，每次整張讀 3.2 GiB，而且兩張表各讀一次，占重建的 77%。現在先 `DECLARE` 成變數再過濾，只讀最新一個分區（約 8 MB；實測 script 計費 10 MB）。
+  - `video_news_livestream` 原本自己再讀一次 owner 表，現在改成從 `video_news_broad` 取 `dept_scope = 'newsroom'`（12-14 實測 5,228 支逐支相同），所以 workflow 改成先跑 broad、再跑 livestream，不再平行。
+  - 沒有改成增量（只覆蓋有變動的影片）：最近 7 個報表日有觀看的影片約占一半，其中 8 成是 11 月以前發布的；累計值要讀整段歷史，owner 表又沒有依 `video_id` clustering。剩下約 1.25 GiB 是 `basic_a4`、`traffic_source_a3`、`reach_basic_a1` 的全歷史，要再省就得另外建一張「影片×日」中介表，只重抓被重寫的報表日（舊報表日最遠會重寫到 40 天以前）。這樣每月約再省 USD 0.4，等 owner 表長到現在的數倍再考慮。
 - **執行身分** `yt-chain`：只讀 `youtube_taiwanplus_owner`、只寫 `youtube_channel_summary`，取代原本用個人帳號執行的排程查詢。
 - 12:00 的每日檢查保留，負責 10:25 前就到齊的 IG / FB；YouTube 由這條鏈在最後觸發檢查。
 
@@ -181,6 +185,8 @@ gcloud run jobs describe dbt-daily-checks --region=asia-east1 $P --format='value
   | **合計** | **362** |
 
   比 11/27 預估的 260 高（yt-chain、dbt-runner 都比預估多）。原訂「平常週的 1.7 倍」約 620，已經落在 11 月失控時每週 600–890 的範圍裡，等於抓不到失控，所以門檻維持 450（約實測的 1.25 倍）。之後如果自動化本來就變多（例如新增排程），再依實測調整。
+
+  2026-12-14 起 yt-chain 每次重建從約 8.4 GiB 降到約 1.3 GiB（見上方「掃描量」），預估每週從約 100 GiB 降到約 15 GiB，平常週合計約 275。門檻先維持 450，跑滿一週再看要不要調低。
 
   以下是 2026-11-27 的原始估計（近 90 天各類別的 7 天用量），留作參考：
 
