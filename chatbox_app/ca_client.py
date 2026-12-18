@@ -34,10 +34,11 @@ class ChatClient:
         )
         return conv.name
 
-    def ask(self, conversation, question, thinking=False):
+    def ask(self, conversation, question, thinking=False, context=""):
+        """context：附在問題前的額外說明（例如 roles.py 的資料權限提示）；不參與語言判斷。"""
         # 實測：FAST 模式常忽略 system_instruction 的語言規定，所以在訊息裡再講一次。
         # 兩個方向都會出錯：中文問題用英文答、英文問題用中文答（2026-11-03 英文 FB 範例題實測）
-        text = question + ("\n\n（請用繁體中文回答）" if _CJK.search(question) else "\n\n(Please answer in English.)")
+        text = context + question + ("\n\n（請用繁體中文回答）" if _CJK.search(question) else "\n\n(Please answer in English.)")
         request = gda.ChatRequest(
             parent=PARENT,
             messages=[gda.Message(user_message=gda.UserMessage(text=text))],

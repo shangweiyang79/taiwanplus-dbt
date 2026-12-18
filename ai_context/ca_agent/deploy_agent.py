@@ -10,8 +10,13 @@ Conversation logging（每一題的問題、回答、延遲、token 寫進 BigQu
 
 用法（在 taiwanplus_dbt/ 下，先跑 build_agent_config.py）：
     python ai_context/ca_agent/deploy_agent.py
+
+設 CA_DATASET 可讓 agent 改讀另一個 dataset（同名的表），例如 RLS 測試版：
+    CA_AGENT_ID=news-dept-social-rls-test CA_DATASET=news_dept_social_rls_test python ai_context/ca_agent/deploy_agent.py
+只在部署時代換 dataset、system_instruction 與範例 SQL 裡的表名，agent_config.yaml 不會改。
 """
 import os
+import re
 
 import yaml
 from google.api_core import exceptions
@@ -47,15 +52,30 @@ def build_context(cfg):
     )
 
 
+def retarget(cfg, dataset):
+    """把 cfg 裡的 dataset 換成另一個（表名不變）。只換完整的 dataset 名稱，不會動到 agg_news_dept_social_monthly 這類表名。"""
+    pattern = re.compile(rf"(?<![\w-]){re.escape(cfg['dataset'])}(?!\w)")
+    out = dict(cfg, dataset=dataset)
+    out["system_instruction"] = pattern.sub(dataset, cfg["system_instruction"])
+    out["example_queries"] = [dict(q, sql=pattern.sub(dataset, q["sql"])) for q in cfg["example_queries"]]
+    out["glossary"] = [dict(g, description=pattern.sub(dataset, g["description"])) for g in cfg["glossary"]]
+    return out
+
+
 def main():
     with open(os.path.join(HERE, "agent_config.yaml"), encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
+    if os.environ.get("CA_DATASET") and os.environ["CA_DATASET"] != cfg["dataset"]:
+        if AGENT_ID == "news-dept-social":
+            raise SystemExit("CA_DATASET 只能用在測試 agent：請同時設定 CA_AGENT_ID")
+        cfg = retarget(cfg, os.environ["CA_DATASET"])
+        print(f"dataset 改為 {cfg['dataset']}")
     context = build_context(cfg)
     agent = gda.DataAgent(
         name=AGENT_NAME,
         # conversation logging 的 agent 欄位記的是顯示名稱，測試 agent 要不同名才分得開
         display_name="新聞部社群成效（唯讀）" + ("" if AGENT_ID == "news-dept-social" else f"（測試：{AGENT_ID}）"),
-        description="TaiwanPlus 新聞部（Newsroom + Talks + Connected）社群成效問答；只讀 news_dept_social。",
+        description=f"TaiwanPlus 新聞部（Newsroom + Talks + Connected）社群成效問答；只讀 {cfg['dataset']}。",
         data_analytics_agent=gda.DataAnalyticsAgent(staging_context=context, published_context=context),
         bigquery_agent_analytics_enabled=True,
         bigquery_agent_analytics_table=gda.BigQueryTableReference(

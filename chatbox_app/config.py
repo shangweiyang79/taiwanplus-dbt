@@ -35,14 +35,22 @@ def on_cloud_run():
     return "K_SERVICE" in os.environ
 
 
-def credentials():
+def credentials(sa_id=None):
+    """預設：Cloud Run 上用服務本身（data-chatbox-ro）的憑證，本機模擬 data-chatbox-ro。
+
+    sa_id：改模擬指定的 SA（roles.py 的角色 SA，RLS 測試版）。Cloud Run 上需要服務的 SA 在角色 SA 上有
+    serviceAccountTokenCreator；本機需要操作者有（ai_context/rls_poc/setup_rls_poc.py 會設定）。
+    """
     creds, _ = google.auth.default(scopes=_SCOPES)
-    if on_cloud_run():
+    if on_cloud_run() and sa_id is None:
         return creds
-    # 本機 gcloud 預設的 quota project 可能是別的專案，改掛本專案
+    target = f"{sa_id}@{PROJECT}.iam.gserviceaccount.com" if sa_id else SA_EMAIL
+    if not on_cloud_run():
+        # 本機 gcloud 預設的 quota project 可能是別的專案，改掛本專案
+        creds = creds.with_quota_project(PROJECT)
     return impersonated_credentials.Credentials(
-        source_credentials=creds.with_quota_project(PROJECT),
-        target_principal=SA_EMAIL,
+        source_credentials=creds,
+        target_principal=target,
         target_scopes=_SCOPES,
         lifetime=3600,
     )
