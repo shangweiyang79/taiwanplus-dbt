@@ -340,5 +340,6 @@ The TaiwanPlus data is **proprietary and not included**. This repo contains only
 - **Slim CI/CD** (`state:modified+` with `--defer`) once full builds get slow. Today a full build takes about a minute, so it is not worth maintaining a prod manifest yet.
 - **Snapshots** for slowly changing mappings (account ownership, channel → unit).
 - **Reach for every unit.** Period reach covers only Newsroom; Talks' and Connected's accounts need their own page tokens. A MetricFlow `non_additive_dimension` could also let the semantic layer refuse to sum reach on its own.
+- **Role-based data access in the chatbox.** A test version is in `ai_context/rls_poc/`: one service account per role, BigQuery row access policies on table copies (marts are views, and RLS needs tables), and a scope hint so the agent doesn't present partial data as a department total. Going to production would need a real access rule, policies that survive dbt rebuilds, and IAP JWT verification.
 - **Query the semantic layer directly** (dbt platform) instead of compiling metrics into an AI context file.
 - **Retire the workbook round-trip for Shorts labels.** The classifier already writes Shorts topics and bite-reel flags to BigQuery, so `yt_shorts` could be rebuilt in dbt from those plus an override table for hand-filled values, instead of being pasted into a workbook and re-uploaded each month.

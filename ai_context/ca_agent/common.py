@@ -23,11 +23,11 @@ def operator_credentials():
     return creds.with_quota_project(PROJECT)
 
 
-def sa_credentials():
-    """模擬唯讀 SA data-chatbox-ro（操作者需在 SA 上有 serviceAccountTokenCreator）。"""
+def sa_credentials(email=SA_EMAIL):
+    """模擬 SA，預設是唯讀 SA data-chatbox-ro（操作者需在該 SA 上有 serviceAccountTokenCreator）。"""
     return impersonated_credentials.Credentials(
         source_credentials=operator_credentials(),
-        target_principal=SA_EMAIL,
+        target_principal=email,
         target_scopes=_SCOPES,
         lifetime=3600,
     )

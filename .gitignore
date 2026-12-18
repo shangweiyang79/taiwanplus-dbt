@@ -13,6 +13,7 @@ dbt_internal_packages/
 
 # Data Chatbox：dataset ACL 備份含帳號與權限清單，只留本機（還原用）
 ai_context/ca_agent/acl_backup/
+ai_context/rls_poc/acl_backup/
 
 # 產生的 Data Agent 設定含實際專案 ID（repo 是公開的），由 build_agent_config.py 在本機產生
 ai_context/ca_agent/agent_config.yaml

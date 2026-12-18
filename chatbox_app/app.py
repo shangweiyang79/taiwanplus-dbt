@@ -22,6 +22,7 @@ from ca_client import ChatClient
 from config import credentials
 from narrator import narrate, unmatched_numbers
 from notes import build_notes, route_mode, scope_line, unsaid
+from roles import hint_for, role_for
 
 ASSETS = pathlib.Path(__file__).parent / "assets"
 
@@ -54,8 +55,14 @@ def get_credentials():
 
 
 @st.cache_resource
-def get_client():
-    return ChatClient(get_credentials())
+def get_client(sa_id=None):
+    # 依角色 SA 分開快取（RLS 測試版）；sa_id=None 是原本的單一 SA，所有人共用
+    return ChatClient(credentials(sa_id) if sa_id else get_credentials())
+
+
+def current_role():
+    """roles.py 的角色；沒開 RLS 測試版（沒設 CHATBOX_ROLES / CHATBOX_ROLE_OVERRIDE）時是 None。"""
+    return role_for(user_email())
 
 
 def user_email():
@@ -108,9 +115,12 @@ def render(msg, skip_answer=False):
 
 def ask(question, deep, history):
     """問一題並即時顯示；回傳要存進對話紀錄的 msg。"""
-    client = get_client()
-    if "conversation" not in st.session_state:
+    role = current_role()
+    client = get_client(role.sa_id if role else None)
+    # 對話是由建立它的 SA 擁有，角色換了就開新對話
+    if "conversation" not in st.session_state or st.session_state.get("conversation_role") != role:
         st.session_state.conversation = client.new_conversation()
+        st.session_state.conversation_role = role
 
     msg = {"role": "assistant", "results": [], "charts": []}
     fast_answer = []
@@ -118,7 +128,8 @@ def ask(question, deep, history):
     label = "⚡ 查詢資料中 Querying data…"
     with st.status(label, expanded=False) as status:
         try:
-            for kind, payload in client.ask(st.session_state.conversation, question, thinking=False):
+            for kind, payload in client.ask(st.session_state.conversation, question, thinking=False,
+                                             context=hint_for(role)):
                 if kind == "progress":
                     status.update(label=f"{label}　{payload.splitlines()[0][:80]}")
                     st.write(payload[:300])
@@ -140,7 +151,8 @@ def ask(question, deep, history):
     narrated = False
     if deep and any(r["rows"] for r in msg["results"]):
         try:
-            answer = st.write_stream(narrate(get_credentials(), question, msg["results"], history))
+            answer = st.write_stream(narrate(get_credentials(), question, msg["results"], history,
+                                             context=hint_for(role)))
             narrated = True
         except Exception as e:  # 撰寫失敗就退回快速模式的回答
             log(user=user_email(), question=question, narrator_error=f"{type(e).__name__}: {e}")
@@ -157,7 +169,7 @@ def ask(question, deep, history):
     msg["meta"] = (f"🧠 深入分析 In-depth｜取數 fetch {fetch_seconds}s＋撰寫 write {round(seconds - fetch_seconds, 1)}s"
                    if narrated else f"⚡ 快速 Quick｜{seconds}s")
     render(msg, skip_answer=True)
-    log(user=user_email(), question=question, deep=deep, narrated=narrated, seconds=seconds,
+    log(user=user_email(), role=role.name if role else None, question=question, deep=deep, narrated=narrated, seconds=seconds,
         fetch_seconds=fetch_seconds, n_results=len(msg["results"]), unmatched=msg["unmatched"], error=msg.get("error"))
     return msg
 
@@ -173,6 +185,8 @@ with st.sidebar:
         st.session_state.pop("conversation", None)
         st.session_state.messages = []
         st.rerun()
+    if (role := current_role()) is not None:
+        st.info(f"資料權限 Data access：{role.label}")
     st.divider()
     st.markdown("**範例問題 Example questions**")
     for q in EXAMPLES:

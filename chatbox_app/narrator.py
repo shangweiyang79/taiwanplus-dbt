@@ -48,15 +48,16 @@ def _rules(credentials):
     return agent.data_analytics_agent.published_context.system_instruction + TASK
 
 
-def narrate(credentials, question, results, history=()):
-    """串流產生分析文字（generator of str）。history：同一對話中先前的問題，讓追問有上下文。"""
+def narrate(credentials, question, results, history=(), context=""):
+    """串流產生分析文字（generator of str）。history：同一對話中先前的問題，讓追問有上下文。
+    context：附在問題前的額外說明（roles.py 的資料權限提示），不參與語言判斷。"""
     data = "\n\n".join(
         f"SQL:\n{r.get('sql') or '（命中範例查詢）'}\n結果（JSON）:\n{json.dumps(r['rows'], ensure_ascii=False)}"
         for r in results if r["rows"]
     )
     prior = "".join(f"- {q}\n" for q in history[-3:])
     figures, _ = derive(results)
-    prompt = (f"先前的問題（供理解追問的上下文）：\n{prior}\n" if prior else "") + f"問題：{question}\n\n查詢結果：\n{data}"
+    prompt = (f"先前的問題（供理解追問的上下文）：\n{prior}\n" if prior else "") + f"{context}問題：{question}\n\n查詢結果：\n{data}"
     prompt += f"\n\n程式計算的推算值（已驗算，直接照抄）：\n{figures or '（無：查詢結果只有一列或沒有可加總的數字）'}"
     if not _CJK.search(question):
         # prompt 框架是中文，英文問題要明講用英文回答（英文版的深入分析沒有進評估題組）
