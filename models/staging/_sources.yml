@@ -308,7 +308,7 @@ sources:
     tables:
       - name: post_map
         description: >
-          CMS Social Media Feed 的 VOD × 平台貼文對照表（socialmediafeed.py 每週寫入），只涵蓋 Newsroom。
+          CMS Social Media Feed 的 VOD × 平台貼文對照表（TaiwanPlus_api/social_hub_bq.py 每週寫入），只涵蓋 Newsroom。
           自然鍵為 (vod_id, platform, post_id)。
         config:
           loaded_at_field: ingested_at
