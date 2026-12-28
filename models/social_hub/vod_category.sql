@@ -54,8 +54,13 @@ select
   s.video_id,
   s.classifier_source,
   s.model_version,
-  s.run_date
+  s.run_date,
+  -- 主要主題以外、內容也實質談到的主題（0–2 個）；_text 給 Looker Studio 用
+  coalesce(vt.related_categories, [])                   as related_categories,
+  vt.related_categories_text
 from src s
 left join tag_norm tn using (vod_id)
+left join {{ ref('stg_youtube__video_topics') }} vt
+  on vt.video_id = s.video_id
 left join {{ source('social_hub', 'vod_content_category') }} cc
   using (vod_id)

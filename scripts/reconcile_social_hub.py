@@ -38,8 +38,11 @@ def build_sql(client, new_ds, old_ds, view):
     new_table = client.get_table(f"{PROJECT}.{new_ds}.{view}")
     old_cols = [f.name for f in old_table.schema]
     new_cols = [f.name for f in new_table.schema]
-    if old_cols != new_cols:
+    # 允許新 view 在最後面多加欄位；舊欄位的名稱與順序必須完全相同
+    if old_cols != new_cols[:len(old_cols)]:
         return None, f"欄位不同：old={old_cols} new={new_cols}"
+    if len(new_cols) > len(old_cols):
+        print(f"{view}: 新增欄位 {new_cols[len(old_cols):]}（不比對）")
 
     floats = [f.name for f in old_table.schema if f.field_type in ("FLOAT", "FLOAT64") and f.mode != "REPEATED"]
     others = [c for c in old_cols if c not in floats]

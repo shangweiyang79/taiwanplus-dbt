@@ -18,6 +18,28 @@ models:
         description: 主題分類（9 大類）。
       - name: tags_text
         description: 正規化後的 tag，以逗號串接（Looker Studio 用）。
+      - name: related_categories
+        description: 主要主題以外、內容也實質談到的主題，0–2 個，不含 new_category。輔助參考用。
+      - name: related_categories_text
+        description: 相關主題以逗號串接（Looker Studio 用）。NULL = 沒有相關主題。
+
+  - name: v_topic_post_performance
+    description: >
+      一列 = 一則 Newsroom 貼文 × 一個主題（主要主題 + 最多 2 個相關主題），用來看「談到某主題的貼文」的成效。
+      一則貼文會出現 1–3 列，主題之間不能相加、佔比合計會超過 100%；要算總計請加 WHERE is_primary。
+    columns:
+      - name: topic
+        description: 主題（9 大類，經濟類統一寫 Tech and Business）。
+        data_tests: [not_null]
+      - name: is_primary
+        description: 是否為主要主題。每則貼文剛好一列為 TRUE。
+        data_tests: [not_null]
+      - name: topic_rank
+        description: 1 = 主要主題，2–3 = 相關主題（依重要性）。
+      - name: post_source
+        description: vod = 由 post_map 對到的貼文；vertical = 由 vertical_crosswalk 對到的直式貼文。
+      - name: is_confirmed
+        description: FALSE = 直式貼文與 YouTube Short 的關聯是推論的。
 
   - name: v_platform_post_performance
     description: >
