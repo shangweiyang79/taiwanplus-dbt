@@ -8,7 +8,15 @@
 --   3. 日期：橫式是 vod_id 的發布日，直式是 YouTube Short 的發布日（台北時間）。
 --   4. 主題名稱統一用 Tech and Business；Shorts 活頁簿寫的 Business and Economy 是同一類。
 --   5. 各平台「觀看」定義不同，跨平台只能看量級。
-with vod_posts as (
+--   6. YouTube 跨 2026-08-27 比較主題時看 engaged_views（views 當天起放寬）；其他平台是 NULL。
+--      paid_views 已含在 views 裡，排除付費 = views - ifnull(paid_views, 0)。NULL = 該平台當時沒有資料，不是 0。
+with metrics as (
+  select platform, join_key, engaged_views, paid_views
+  from {{ ref('int_platform_metrics_unioned') }}
+  where dept_scope = 'newsroom'
+),
+
+vod_posts as (
   select
     p.platform,
     p.post_id,
@@ -61,6 +69,24 @@ posts as (
     and v.primary_category is not null
 ),
 
+-- 上游兩張相容 view 維持舊欄位，所以在這裡補接，join 條件和它們相同：
+-- 橫式用 post_map 的 metrics_key，直式的 post_id 就是成效表的鍵。
+extra_metrics as (
+  select k.platform, k.post_id, m.engaged_views, m.paid_views
+  from (
+    select p.platform, p.post_id, p.metrics_key
+    from {{ ref('stg_social_hub__post_map') }} p
+    join posts using (platform, post_id)
+    where posts.post_source = 'vod'
+    union all
+    select platform, post_id, post_id
+    from posts
+    where post_source = 'vertical'
+  ) k
+  join metrics m
+    on m.platform = k.platform and m.join_key = k.metrics_key
+),
+
 related as (
   select
     p.platform,
@@ -96,6 +122,9 @@ select
   p.has_metrics,
   p.views,
   p.watch_time_hours,
-  p.engagements
+  p.engagements,
+  e.engaged_views,
+  e.paid_views
 from posts p
 join post_topics x using (platform, post_id)
+left join extra_metrics e using (platform, post_id)

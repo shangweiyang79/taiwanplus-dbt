@@ -40,6 +40,14 @@ models:
         description: vod = 由 post_map 對到的貼文；vertical = 由 vertical_crosswalk 對到的直式貼文。
       - name: is_confirmed
         description: FALSE = 直式貼文與 YouTube Short 的關聯是推論的。
+      - name: engaged_views
+        description: >
+          YouTube 的 Engaged views，其他平台為 NULL。計算方式接近 2026-08-27 之前的舊 Views；
+          比較跨 8/27 發布的影片時用這欄，否則 8/27 後的主題會被放大。
+      - name: paid_views
+        description: >
+          推廣（付費）觀看，累計值，已包含在 views 裡；排除付費 = views − IFNULL(paid_views, 0)。
+          Facebook、YouTube、Instagram（2026-12-04 起的快照）有；X 為 NULL。NULL = 沒有資料，不是 0。
 
   - name: v_platform_post_performance
     description: >
