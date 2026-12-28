@@ -52,7 +52,7 @@ flowchart TB
 - **Resolved a metric ambiguity.** "Views" meant two different things in different reports. I split it into **daily traffic** (the KPI: views that *happened* in the period) and **video level** (for root cause: *cumulative* views by publish date). For the same unit and month, the two can differ by **~2×**, which is why the reports used to disagree.
 - **Fixed silent data bugs.** The legacy Instagram daily report took today's account total minus yesterday's, so daily watch time **went negative** whenever the API dropped reels or returned 0 for them (at one point more than half of an account's reels vanished from the feed in a single day). Per-reel snapshot deltas with a running max fixed it: one month's watch time went from a **six-figure negative** number to the correct positive value.
 - **People are not additive.** Reach ("how many people") can't be summed across days, platforms or content types — one person seen on 7 days counts 7 times. Instead of summing daily reach, the pipeline stores the **platform-deduplicated value for each reporting period** (week, biweekly report window, month), after reverse-engineering how Meta's API snaps date ranges to **Pacific-time** day boundaries ([Decision 6](#decision-6--never-sum-people-store-reach-per-period)). The same finding explained a long-standing ~20% under-count in daily Instagram numbers.
-- **Tested and documented.** **88 tests** (68 generic + 20 singular), source freshness on every actively updated source, and `persist_docs` so every definition also lands in **BigQuery column descriptions**. Business definitions live in **one file** ([`_definitions.md`](models/docs/_definitions.md)).
+- **Tested and documented.** **89 tests** (68 generic + 21 singular), source freshness on every actively updated source, and `persist_docs` so every definition also lands in **BigQuery column descriptions**. Business definitions live in **one file** ([`_definitions.md`](models/docs/_definitions.md)).
 - **Automated, keyless operations.** Every PR is built and tested in an isolated dataset; merging to `main` deploys prod with no manual step. Daily checks run freshness and every test against prod, an event-driven Workflow refreshes YouTube data as soon as it lands instead of guessing a schedule, and a weekly Cloud Run Job replaced a monthly hand-built CSV upload for the YouTube Shorts list. All of it runs on per-job least-privilege service accounts through Workload Identity Federation, with no keys ([§4](#4-data-quality--testing)).
 - **Semantic layer → AI.** 2 semantic models, 18 metrics and 2 saved queries are compiled into an AI context file. A Conversational Analytics agent plus a Streamlit chatbox (Cloud Run behind IAP, **verified read-only** service account) is scored on **30 eval runs** (15 questions × original/paraphrase): **30/30 correct** (right figures, right scope), with a **median latency of 22.4 s** (2026-12-01). Caveat completeness is tracked separately: 25/30. Totals, shares and period-over-period changes are computed in Python, never by the model. A number checker flags any figure in the answer that is not in the query result.
 - **Honest forecasting backtest.** Multi-cutoff backtest of **TimesFM vs ARIMA_PLUS vs naive**: TimesFM wins on X (**11%** 28-day error vs 21% naive), but **naive beats it on Newsroom YouTube** (18% vs 27%). So forecasts are used as a reference in the biweekly report, never as a KPI.
@@ -195,10 +195,10 @@ On 2026-10-27 watch hours moved upstream: the same per-reel logic now lives in t
 
 ## 4. Data quality & testing
 
-**88 dbt tests** run with every `dbt build`.
+**89 dbt tests** run with every `dbt build`.
 
 - **68 generic tests:** `unique` / `not_null` on every grain key, and `accepted_values` on `dept_scope`, `platform`, `content_type` and the reach `scope` / `period_type`. Source tests cover upstream keys too.
-- **20 singular tests:**
+- **21 singular tests:**
 
 | Test | What it guards |
 |---|---|
@@ -214,6 +214,7 @@ On 2026-10-27 watch hours moved upstream: the same per-reel logic now lives in t
 | [`assert_classified_vod_not_shorts`](tests/assert_classified_vod_not_shorts.sql) | Topic-classified long-form videos are not Shorts. Checked against the weekly API Shorts list, so a Short that the monthly classifier treated as long-form is caught within a week |
 | [`assert_topic_post_performance_grain`](tests/assert_topic_post_performance_grain.sql) | A post appears once per topic, with exactly one primary topic and at most three topics |
 | [`assert_topic_post_performance_keeps_vod_views`](tests/assert_topic_post_performance_keeps_vod_views.sql) | Filtering the post × topic view to primary topics gives back exactly the posts and views of the source view |
+| [`assert_topic_post_performance_metrics_match_fct`](tests/assert_topic_post_performance_metrics_match_fct.sql) | Engaged and paid views in the post × topic view belong to the same post as its views: identical to the fact table on YouTube, and paid never exceeds total elsewhere |
 | [`assert_video_topics_valid`](tests/assert_video_topics_valid.sql) | Every labelled video has 1–3 distinct topics from the nine-class taxonomy |
 | [`assert_labelled_videos_have_topics`](tests/assert_labelled_videos_have_topics.sql) | At most 1% of classified videos lack related topics (warn; the monthly job fills gaps on its next run) |
 | [`assert_vod_publish_date_matches_vod_id`](tests/assert_vod_publish_date_matches_vod_id.sql) | CMS IDs and publish dates are consistent |
@@ -282,7 +283,7 @@ No model wins everywhere, and viral-driven series (Talks) aren't forecastable at
 | [`models/social_hub/`](models/social_hub/) | 13 legacy-compatible views for Looker Studio, plus the post × topic view |
 | [`models/docs/_definitions.md`](models/docs/_definitions.md) | **Single source of business definitions** (change definitions only here) |
 | [`seeds/`](seeds/) | Governed mappings: `dept_accounts`, `youtube_channels`, `platform_metric_glossary` |
-| [`tests/`](tests/) | 20 singular data tests |
+| [`tests/`](tests/) | 21 singular data tests |
 | [`macros/`](macros/) | Prod dataset routing; shared macro for per-platform compat views |
 | [`scripts/`](scripts/) | Reconcile, AI-context generator, eval reference runner, forecast backtest |
 | [`ai_context/`](ai_context/) | Generated AI context, eval question bank, CA agent build/deploy/eval, Claude skill |
