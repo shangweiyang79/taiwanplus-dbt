@@ -59,72 +59,77 @@ vertical_posts as (
     on t.video_id = v.yt_video_id
 ),
 
+-- 每個來源只讀一次，不要改成多個 CTE 互相 join：BigQuery 會把 CTE 逐次展開，
+-- v_topic_pair_performance 疊上來之後會超過查詢複雜度上限（2026-12-28 實際發生過）。
 posts as (
-  select * from vod_posts
-  union all
-  select v.*
-  from vertical_posts v
-  left join vod_posts h using (platform, post_id)
-  where h.post_id is null
-    and v.primary_category is not null
-),
-
--- 上游兩張相容 view 維持舊欄位，所以在這裡補接，join 條件和它們相同：
--- 橫式用 post_map 的 metrics_key，直式的 post_id 就是成效表的鍵。
-extra_metrics as (
-  select k.platform, k.post_id, m.engaged_views, m.paid_views
+  select *
   from (
-    select p.platform, p.post_id, p.metrics_key
-    from {{ ref('stg_social_hub__post_map') }} p
-    join posts using (platform, post_id)
-    where posts.post_source = 'vod'
+    select * from vod_posts
     union all
-    select platform, post_id, post_id
-    from posts
-    where post_source = 'vertical'
-  ) k
-  join metrics m
-    on m.platform = k.platform and m.join_key = k.metrics_key
+    select * from vertical_posts where primary_category is not null
+  )
+  where post_id is not null
+  qualify row_number() over (
+    partition by platform, post_id
+    order by if(post_source = 'vod', 0, 1)
+  ) = 1
 ),
 
-related as (
+-- 上游兩張相容 view 維持舊欄位，engaged / paid 在這裡補接，join 條件和它們相同：
+-- 橫式用 post_map 的 metrics_key，直式的 post_id 就是成效表的鍵。
+enriched as (
   select
-    p.platform,
-    p.post_id,
-    topic,
-    1 + row_number() over (partition by p.platform, p.post_id order by pos) as topic_rank
+    p.*,
+    m.engaged_views,
+    m.paid_views,
+    coalesce(t.model_topics, [])          as model_topics
   from posts p
-  join {{ ref('stg_youtube__video_topics') }} t
+  left join {{ ref('stg_social_hub__post_map') }} pm
+    on p.post_source = 'vod' and pm.platform = p.platform and pm.post_id = p.post_id
+  left join metrics m
+    on m.platform = p.platform
+    and m.join_key = if(p.post_source = 'vod', pm.metrics_key, p.post_id)
+  left join {{ ref('stg_youtube__video_topics') }} t
     on t.video_id = p.yt_video_id
-  cross join unnest(t.model_topics) as topic with offset as pos
-  where topic != p.primary_category
 ),
 
-post_topics as (
-  select platform, post_id, primary_category as topic, 1 as topic_rank from posts
-  union all
-  select platform, post_id, topic, topic_rank from related where topic_rank <= 3
+-- 主要主題放第一個，再接模型的主題（扣掉主要主題），最多 3 個
+ranked as (
+  select
+    e.* except (model_topics),
+    topic,
+    row_number() over (partition by platform, post_id order by pos) as topic_rank
+  from enriched e
+  cross join unnest(array_concat([e.primary_category], e.model_topics)) as topic with offset as pos
+  where pos = 0 or topic != e.primary_category
+  qualify topic_rank <= 3
+),
+
+with_combo as (
+  select *, array_agg(topic) over (partition by platform, post_id) as topics
+  from ranked
 )
 
 select
-  p.platform,
-  p.post_id,
-  x.topic,
-  x.topic_rank = 1                        as is_primary,
-  x.topic_rank,
-  p.primary_category,
-  p.publish_date,
-  p.title,
-  p.vod_id,
-  p.yt_video_id,
-  p.post_source,
-  p.is_confirmed,
-  p.has_metrics,
-  p.views,
-  p.watch_time_hours,
-  p.engagements,
-  e.engaged_views,
-  e.paid_views
-from posts p
-join post_topics x using (platform, post_id)
-left join extra_metrics e using (platform, post_id)
+  platform,
+  post_id,
+  topic,
+  topic_rank = 1                          as is_primary,
+  topic_rank,
+  primary_category,
+  publish_date,
+  title,
+  vod_id,
+  yt_video_id,
+  post_source,
+  is_confirmed,
+  has_metrics,
+  views,
+  watch_time_hours,
+  engagements,
+  engaged_views,
+  paid_views,
+  -- 依字母排序，所以同一組主題不論誰是主要主題都是同一種組合
+  (select string_agg(t, ' + ' order by t) from unnest(topics) as t) as topic_combo,
+  array_length(topics)                    as topic_count
+from with_combo

@@ -48,6 +48,33 @@ models:
         description: >
           推廣（付費）觀看，累計值，已包含在 views 裡；排除付費 = views − IFNULL(paid_views, 0)。
           Facebook、YouTube、Instagram（2026-12-04 起的快照）有；X 為 NULL。NULL = 沒有資料，不是 0。
+      - name: topic_combo
+        description: >
+          這則貼文的全部主題，依字母排序用 + 串接，例如 China Relations + Military；只有一個主題就是該主題。
+          比較主題組合時用這欄當維度並加 WHERE is_primary，每則貼文只算一次。
+      - name: topic_count
+        description: 這則貼文有幾個主題（1–3）。
+
+  - name: v_topic_pair_performance
+    description: >
+      一列 = 一則 Newsroom 貼文 × 一個主題 × 一個搭配對象（另一個主題，或一個 tag），用來看「同一個主題搭配什麼比較好」。
+      圖表要先用 companion_type 篩選一種搭配。一則貼文會出現很多列，不能加總，只能比中位數、平均與不重複貼文數。
+    columns:
+      - name: post_uid
+        description: 平台 + 貼文 ID。算支數用 COUNT_DISTINCT(post_uid)。
+        data_tests: [not_null]
+      - name: topic
+        description: 基準主題（9 大類）。
+        data_tests: [not_null]
+      - name: companion_type
+        description: topic = 搭配另一個主題；tag = 搭配 tag。
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['topic', 'tag']
+      - name: companion
+        description: 搭配的主題或 tag。「（只有這個主題）」= 這則貼文沒有其他主題。
+        data_tests: [not_null]
 
   - name: v_platform_post_performance
     description: >
