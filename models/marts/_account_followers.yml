@@ -1,0 +1,95 @@
+version: 2
+
+models:
+  - name: fct_account_followers_daily
+    description: >
+      一列 = 日 × 平台 × 帳號的粉絲（IG）／追蹤（FB）／訂閱（YouTube）總數與淨增。日期是美西日期。
+      範圍：FB 與 IG 的 TaiwanPlus News，YouTube 的 News / Explains / Talks / Connected。
+      followers 是存量，**不能跨日 SUM**，也不要跨平台相加後稱為「人數」（同一人會追蹤多個平台）；net_change 可以跨日 SUM。
+      YouTube 的總數是推算值（API 只給三位有效數字），每日增減晚約 2 天。
+    columns:
+      - name: account_day_key
+        description: platform:account_name:date
+        data_tests: [unique, not_null]
+      - name: date
+        description: 美西日期。
+        data_tests: [not_null]
+      - name: platform
+        description: "{{ doc('platform') }}"
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Facebook', 'Instagram', 'YouTube']
+      - name: dept_scope
+        description: "{{ doc('dept_scope') }}"
+        data_tests: [not_null]
+      - name: account_name
+        description: 帳號或頻道名稱。
+      - name: followers
+        description: 當日總數（存量）。YouTube 是推算值；該頻道還沒有 Studio 基準，或當天增減還沒出來時是 NULL。
+        config:
+          meta:
+            additivity: non_additive
+      - name: net_change
+        description: 當日淨增。YouTube = 新增 − 流失；FB / IG = 總數和前一個有資料的日期相減。可以跨日 SUM。
+      - name: gained
+        description: 當日新增。
+      - name: lost
+        description: 當日流失。FB 沒有這個數字，是 NULL。
+      - name: followers_rounded
+        description: 只有 YouTube：公開顯示的訂閱數，無條件捨去到三位有效數字。
+      - name: is_estimated
+        description: true = 總數是推算值（YouTube）。
+      - name: source_metric
+        description: 總數的來源指標。IG 開始存每日快照以前是 active_follower_count（不含停用帳號）。
+
+  - name: fct_account_followers_biweekly
+    description: >
+      一列 = 雙週期 × 平台 × 帳號的期末粉絲數與該期淨增，給新聞雙週報用。錨點 2026-11-02（週一），每 14 天一期。
+      期末剛過時 YouTube 還缺約 2 天，請看 is_complete 與 data_through。
+    columns:
+      - name: account_period_key
+        description: platform:account_name:period_start
+        data_tests: [unique, not_null]
+      - name: period_start
+        description: 該期第一天（美西日期，週一）。
+      - name: period_end
+        description: 該期最後一天（美西日期，週日，含）。
+      - name: followers_end
+        description: 該期最後一個有資料的日期的總數。進行中的期別是目前最新值。
+        config:
+          meta:
+            additivity: non_additive
+      - name: net_change
+        description: 該期淨增（每日 net_change 加總，算到 data_through）。
+      - name: gained
+        description: 該期新增。
+      - name: lost
+        description: 該期流失；FB 是 NULL。
+      - name: data_through
+        description: 目前算到哪一天（有淨增資料的最後日期）。
+      - name: is_complete
+        description: true = 整期每日資料已到期末。
+      - name: is_estimated
+        description: true = 總數是推算值（YouTube）。
+
+  - name: fct_ig_news_collab_reels
+    description: >
+      一列 = 一支 Newsroom IG reel，標出是否為合作發布（IG collab）與合作帳號。數字與 stg_instagram__reels 相同。
+      合作者已彙總，觀看數可直接加總。只含 Reels；FEED 貼文的合作紀錄在原表 ig_news_collaborators。
+    columns:
+      - name: join_key
+        description: permalink 的 shortcode。
+        data_tests: [unique, not_null]
+      - name: is_collab
+        description: 至少有一個已接受的合作帳號。
+      - name: collaborator_count
+        description: 已接受的合作帳號數。
+      - name: collaborators
+        description: 已接受的合作帳號名稱，逗號分隔。
+      - name: collaborator_types
+        description: 合作帳號類型（使用者在 ig_news_collaborator_types 維護），還沒分類的不列。
+      - name: pending_invites
+        description: 還沒接受的邀請數。
+      - name: organic_views
+        description: 觀看數扣掉付費觀看。比較合作與非合作貼文時用這個。

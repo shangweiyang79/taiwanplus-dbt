@@ -121,6 +121,30 @@ sources:
         columns:
           - name: video_id
             data_tests: [unique, not_null]
+      - name: channel_subscribers_daily
+        description: >
+          YouTube 頻道每日新增／取消訂閱（Analytics API，精確值，晚約 2 天），一列 = 美西日 × 頻道。2026-01-01 起。
+          Cloud Run Job `yt-subscribers`（news_youtube_scrape/cloudrun_yt_weekly/subscribers.py）每天 10:30 重抓 40 天。
+        # date 是資料日，正常落後約 3 天
+        config:
+          loaded_at_field: "CAST(date AS TIMESTAMP)"
+          freshness:
+            warn_after: {count: 5, period: day}
+            error_after: {count: 7, period: day}
+      - name: channel_subscriber_snapshots
+        description: >
+          YouTube 頻道公開訂閱數的每日快照，一列 = 美西日 × 頻道。YouTube 無條件捨去到三位有效數字，不是精確值。
+        config:
+          loaded_at_field: fetched_at
+          freshness:
+            warn_after: {count: 36, period: hour}
+            error_after: {count: 48, period: hour}
+      - name: channel_subscriber_anchors
+        description: >
+          從 YouTube Studio 抄的精確訂閱數，一列 = 頻道 × 基準日，人工維護（repo 是公開的，所以不放 seed）。
+          anchor_date 是美西日期：台北早上抄的數字填前一天。偏掉時新增一列即可，不用改舊的。
+        config:
+          freshness: null
 
   - name: youtube_owner
     database: "{{ target.database }}"
@@ -229,6 +253,34 @@ sources:
         columns:
           - name: media_id
             data_tests: [not_null, unique]
+      - name: ig_news_followers_daily
+        description: >
+          Newsroom IG 帳號每日粉絲數，一列 = 美西日。followers_count 是每日快照（精確），active_followers 是每日結束時的總數
+          （不含停用帳號，2026-07-07 起），new_follows / unfollows 是當日新增與退追。
+          Cloud Run fb-news-videos 每天 10:20 順便寫入（news/cloudrun_fb_news_videos/ig_news_profile.py）。
+        config:
+          loaded_at_field: updated_at
+          freshness:
+            warn_after: {count: 36, period: hour}
+            error_after: {count: 48, period: hour}
+      - name: ig_news_collaborators
+        description: >
+          Newsroom IG 貼文的合作發布（collab）帳號，一列 = 貼文 × 合作帳號，2023-11 起。
+          invite_status = Accepted 才會顯示在貼文上；is_current = false 表示後來已移除。內文 @ 提及不算。
+          Cloud Run fb-news-videos 每天重抓最近 30 天發布的貼文。
+        # 每天都會重寫最近 30 天的列，所以 MAX(last_seen_at) 每天前進
+        config:
+          loaded_at_field: last_seen_at
+          freshness:
+            warn_after: {count: 36, period: hour}
+            error_after: {count: 48, period: hour}
+      - name: ig_news_collaborator_types
+        description: 合作帳號的分類（記者／主持人／自家帳號／外部），一列 = 一個帳號，人工維護（repo 是公開的，所以不放 seed）。
+        config:
+          freshness: null
+        columns:
+          - name: collaborator_id
+            data_tests: [unique, not_null]
 
   - name: facebook
     database: "{{ target.database }}"
