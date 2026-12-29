@@ -9,7 +9,8 @@ with collaborators as (
     countif(c.invite_status = 'Accepted')                                           as collaborator_count,
     string_agg(if(c.invite_status = 'Accepted', c.collaborator_username, null), ', '
                order by c.collaborator_username)                                    as collaborators,
-    string_agg(distinct if(c.invite_status = 'Accepted', t.collaborator_type, null), ', ')  as collaborator_types,
+    string_agg(distinct if(c.invite_status = 'Accepted', t.collaborator_type, null), ', '
+               order by if(c.invite_status = 'Accepted', t.collaborator_type, null))  as collaborator_types,
     countif(c.invite_status = 'Pending')                                            as pending_invites
   from {{ source('instagram', 'ig_news_collaborators') }} c
   left join {{ source('instagram', 'ig_news_collaborator_types') }} t using (collaborator_id)
