@@ -31,11 +31,11 @@ models:
           meta:
             additivity: non_additive
       - name: net_change
-        description: 當日淨增。YouTube = 新增 − 流失；FB / IG = 總數和前一個有資料的日期相減。可以跨日 SUM。
+        description: 當日淨增 = 新增 − 流失。可以跨日 SUM。不要改用 followers 相減，FB 的歷史總數會被 Meta 回頭下修。
       - name: gained
         description: 當日新增。
       - name: lost
-        description: 當日流失。FB 沒有這個數字，是 NULL。
+        description: 當日流失。
       - name: followers_rounded
         description: 只有 YouTube：公開顯示的訂閱數，無條件捨去到三位有效數字。
       - name: is_estimated
@@ -65,7 +65,7 @@ models:
       - name: gained
         description: 該期新增。
       - name: lost
-        description: 該期流失；FB 是 NULL。
+        description: 該期流失。
       - name: data_through
         description: 目前算到哪一天（有淨增資料的最後日期）。
       - name: is_complete
