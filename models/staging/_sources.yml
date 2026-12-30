@@ -275,7 +275,7 @@ sources:
             warn_after: {count: 36, period: hour}
             error_after: {count: 48, period: hour}
       - name: ig_news_collaborator_types
-        description: 合作帳號的分類（記者／主持人／自家帳號／外部），一列 = 一個帳號，人工維護（repo 是公開的，所以不放 seed）。
+        description: 合作帳號的分類（記者／自家帳號／外部；記者兼主持人算記者），一列 = 一個帳號，人工維護（repo 是公開的，所以不放 seed）。
         config:
           freshness: null
         columns:
