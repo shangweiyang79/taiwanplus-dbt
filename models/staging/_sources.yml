@@ -323,6 +323,19 @@ sources:
         columns:
           - name: video_id
             data_tests: [unique, not_null]
+      - name: fb_news_followers_daily
+        description: >
+          Newsroom FB 粉專每日追蹤總數、新增、退追，一列 = 美西日，2025-01-01 起。
+          Cloud Run fb-news-videos 每天 10:20 重抓最近 90 天（news/cloudrun_fb_news_videos/fb_news_followers.py）。
+          Meta 每天會把 followers 的整段歷史一起下修，淨增請用 new_follows − unfollows，不要用總數相減。
+        config:
+          loaded_at_field: updated_at
+          freshness:
+            warn_after: {count: 36, period: hour}
+            error_after: {count: 48, period: hour}
+        columns:
+          - name: date
+            data_tests: [unique, not_null]
       - name: fb_news_reach_period
         description: >
           Newsroom FB 粉專的不重複觸及人數（page_total_media_view_unique）區間快照，一列 = 一個區間的一次抓取。

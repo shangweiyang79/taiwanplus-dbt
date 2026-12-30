@@ -1,27 +1,28 @@
 -- 一列 = 日 × 平台 × 帳號的粉絲／追蹤／訂閱總數與淨增。日期是美西日期（Meta、YouTube 的日界線）。
 --
 -- 三個平台的總數來源不同：
---   Facebook   page_follows，平台直接給的精確總數。
+--   Facebook   page_follows。Meta 每天會把整段歷史一起下修（應是移除停用帳號），所以總數會比當時看到的略低。
 --   Instagram  followers_count（個人檔案頁的數字，每日快照）；開始存快照以前用 active_followers
 --              （每日結束時的總數，不含停用帳號），兩者有些微落差，看 source_metric 區分。
 --   YouTube    API 的總數只有三位有效數字，所以用「Studio 抄的基準 + 之後每日淨增」推算（is_estimated = true）。
 --              基準放在 BigQuery 表 channel_subscriber_anchors（repo 是公開的，不放 seed）。沒有基準的頻道
 --              followers 是 NULL，淨增照樣有。基準之前的日期用同一組淨增往回扣。
 -- followers 是存量：不能跨日 SUM，要期末值就取那一天；net_change 可以跨日 SUM。
+-- 淨增三個平台都用「新增 − 流失」，不用總數相減：FB 的總數會回頭下修，跨版本相減會偏低；
+-- IG 的總數有兩種來源；YouTube 的總數本來就是推算的。
 with facebook as (
   select
     'Facebook'                                       as platform,
     'newsroom'                                       as dept_scope,
     'TaiwanPlus News'                                as account_name,
     date,
-    page_follows                                     as followers,
-    page_daily_follows                               as gained,
-    cast(null as int64)                              as lost,
+    followers,
+    new_follows                                      as gained,
+    unfollows                                        as lost,
     cast(null as int64)                              as followers_rounded,
     false                                            as is_estimated,
     'page_follows'                                   as source_metric
-  from {{ source('facebook', 'TaiwanPlus_news') }}
-  where page_follows > 0
+  from {{ source('facebook', 'fb_news_followers_daily') }}
 ),
 
 instagram as (
@@ -109,14 +110,7 @@ select
   dept_scope,
   account_name,
   followers,
-  -- YouTube 用精確的新增 − 流失；FB / IG 用總數相減（FB 只給新增、不給退追，
-  -- 所以不能用 gained 算淨增）。中間缺日時，差額記在下一個有資料的日期，加總仍然正確。
-  if(
-    platform = 'YouTube',
-    gained - lost,
-    followers - last_value(followers ignore nulls) over (
-      partition by platform, account_name order by date rows between unbounded preceding and 1 preceding)
-  )                                                               as net_change,
+  gained - lost                                                   as net_change,
   gained,
   lost,
   followers_rounded,
